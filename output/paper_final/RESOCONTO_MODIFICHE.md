@@ -93,4 +93,31 @@ Tutti i numeri sono ricontrollati sugli output:
 - Fig. 1 e 2 sono prese dal docx: non ho trovato nel repo lo script che le produce. Conviene caricare gli originali ad alta risoluzione, meglio se PDF, come chiede la PNAS.
 - La Fig. 3 viene da `output/figures/m4_cs_event_rent_en.png`.
 
-**F. Lunghezza.** Il testo principale è di circa 6.000–6.500 parole più le tabelle. È sopra lo standard PNAS di circa 4.000 parole per 6 pagine, ma sotto il massimo di 12 pagine. Se la prof chiede un limite, i primi candidati da accorciare sono la Tab. 2 dei quartili e la descrizione dell'inferenza.
+**F. Lunghezza.** Vedi la sezione 5.
+
+## 5. Accorciamento a 3.000 parole (seconda revisione)
+
+Il limite è 3.000 parole per tutto tranne l'appendice. Il testo è sceso da circa 5.100 a circa 2.300 parole, contando Abstract, Introduction, Literature Review, Methods, Results, Discussion e Conclusion; didascalie e note alle tabelle, circa 90 parole, sono escluse. Il conteggio di Overleaf può differire di qualche decina di parole.
+
+**Cosa è cambiato**
+- **Abstract e Literature Review:** invariati (circa 575 parole).
+- **Introduction:** circa 550 → 310 parole. Tolto lo schema del paper; le domande di ricerca ora sono tre frasi separate.
+- **Methods:** circa 2.200 → 660 parole. I dettagli sono passati in appendice:
+  - raccordo zone → NIL (Eq. S1), con C14 e revisione 2024;
+  - formula del reddito netto (Eq. S2) e verifica sulle imposte;
+  - tempi e Tab. S1;
+  - covariate dell'abbinamento e zone di controllo;
+  - aggregazione ed event study (Eq. S4–S5);
+  - permutazioni, inversione del test, banda sup-t, MDE.
+- **Results:** circa 1.100 → 390 parole. Le descrizioni di figure e tabelle sono ridotte all'essenziale. La tabella dei NIL estremi è passata in appendice. Didascalie e note sono accorciate.
+- **Discussion e Conclusion:** circa 770 → 320 parole. Restano quattro limiti per la M4. Il limite sul semestre di riferimento parzialmente servito è tolto perché la stima non cambia, e resta in appendice.
+- **Tabella dei NIL estremi:** ora mostra il primo e l'ultimo decile del 2024 (Tab. S2), non i quartili. Ogni decile ha 8 NIL (10% di 75, arrotondato per eccesso), cioè i ranghi 1–8 e 68–75. Il taglio coincide con il 10° e il 90° percentile (33,1% e 54,9%). Nota: Bruzzano, al rango 9, ha lo stesso indice di Comasina e Affori (33,1%).
+
+Nessun numero è cambiato. Tutte le analisi restano descritte, in parte solo in appendice.
+
+## 6. I "(?)" nel PDF compilato
+
+Nel sorgente non c'è nessun "(?)". È il segno che LaTeX stampa quando una `\cite` non trova la voce bibliografica, cioè quando BibTeX non ha prodotto la bibliografia. Su Overleaf vanno controllati tre punti:
+1. `references.bib` deve stare nella stessa cartella di `main.tex`, non in una sottocartella, e chiamarsi esattamente così, senza "(1)";
+2. `main.tex` deve essere impostato come Main document;
+3. poi "Recompile from scratch". Se restano, vedere i messaggi BibTeX nei log.
