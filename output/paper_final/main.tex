@@ -117,29 +117,76 @@ The relationship between infrastructure investment and exclusion is, however, co
 
 Rents come from the semi-annual quotations of the Osservatorio del Mercato Immobiliare (OMI) of the Agenzia delle Entrate \cite{agenziaentrate_omi,comune_opendata}: for each OMI zone, the midpoint of the minimum and maximum rent of ordinary dwellings in normal condition, in euros per m$^2$ per month. These are appraisal-based reference values, not contract rents. Income comes from the distribution of Milanese taxpayers across income classes (DS531) and tax totals (DS312), population from the municipal registry (DS205) and metro stations from DS535 \cite{comune_opendata}. The affordability index is computed for NILs, where population is recorded. The M4 analysis uses OMI zones, the units at which rents are quoted: averaging quotations into NILs would add no information and would mix served and unserved zones. OMI boundaries changed in 2014, so we use quotations from 2014S2 onwards (SI Appendix).
 
+\subsection*{Neighbourhood Rents}
+
+We map OMI quotations to current NIL boundaries using intersection-area weights, approximated by a regular grid of points with a spacing of about 28~m, and link each semester to the zoning in force in that semester. For NIL $i$ in semester $s$, rent and spatial coverage are
+\begin{equation}
+R_{is}=\frac{\sum_{z\in Q_s} n_{izs}\,R_{zs}}{\sum_{z\in Q_s} n_{izs}},\qquad
+C_{is}=\frac{\sum_{z\in Q_s} n_{izs}}{N_i},
+\label{eq:nilrent}
+\end{equation}
+where $n_{izs}$ counts the grid points of NIL $i$ falling in OMI zone $z$, $Q_s$ is the set of zones with a valid quotation in semester $s$, $R_{zs}$ is the quotation midpoint and $N_i$ counts all grid points in the NIL. A NIL-semester is retained when $C_{is}\ge0.80$, and the annual rent $R_{it}$ averages the two semesters of year $t$. The weights are surface weights, so neighbourhood rents are not weighted by dwellings or tenants.
+
+\subsection*{Median Income Benchmark}
+
+The denominator is a single citywide income, not a neighbourhood income. From the distribution of taxpayers across total-income classes (DS531, tax years 2015--2024) we locate the class containing the median taxpayer. Because net income increases monotonically with gross income, we convert the endpoints of that class into net values and interpolate between them, assuming a uniform distribution within the class:
+\begin{equation}
+\tilde Y_t=f_t(L_t)+\frac{N_t/2-B_t}{n_t}\left[f_t(U_t)-f_t(L_t)\right],
+\label{eq:netincome}
+\end{equation}
+where $L_t$ and $U_t$ are the class endpoints, $N_t$ is the number of taxpayers, $B_t$ the number of taxpayers below the median class, $n_t$ its frequency and $f_t$ the year-specific gross-to-net transformation. Net income equals total income minus personal income tax and the regional and municipal surcharges, plus the in-work bonus. Because DS531 does not record whether a taxpayer is an employee, a pensioner or self-employed, the baseline applies employee tax credits and excludes household-specific deductions; $\tilde Y_t$ is therefore a simulated individual income, not household disposable income. Applied to all taxpayers, this schedule implies an average tax rate of about 31\%, against about 27\% actually paid (DS312). The Appendix reports alternative tax assumptions, including one calibrated to the taxes actually paid.
+
 \subsection*{Affordability Index}
 
-Zone quotations are mapped to NILs with intersection-area weights, keeping NIL-semesters with at least 80\% of their surface quoted, and the two semesters of each year are averaged (Eq.~\ref{eq:nilrent}). The denominator $\tilde Y_t$ is the median net income of Milanese taxpayers: we convert the endpoints of the median DS531 income class from gross to net, deducting personal income tax and surcharges and applying employee tax credits, and interpolate within the class (Eq.~\ref{eq:netincome}). It is a simulated individual income, not household disposable income. For a 60~m$^2$ dwelling,
+For a standard dwelling of 60~m$^2$, the index compares annual quoted rent with median net income:
 \begin{equation}
-A_{it}=\frac{12\times60\times R_{it}}{\tilde Y_t},
+A_{it}=\frac{12\times60\times R_{it}}{\tilde Y_t}.
 \label{eq:index}
 \end{equation}
-where $R_{it}$ is the annual average rent per m$^2$ of NIL $i$. A NIL is out of reach when $A_{it}>0.40$ \cite{oecd2024}; we report the share of NILs above this threshold and the share of residents living in them. The panel runs from 2015, the first full year under the current zoning, to 2024, the last tax year with income data, and includes the 75 NILs with at least 500 residents and a rent in every year (750 observations). Two scenarios rescale the index: one earner in 40~m$^2$ and two earners in 60~m$^2$.
+A NIL is out of reach when $A_{it}>0.40$, following the OECD overburden convention \cite{oecd2024}. For each year we report the share of NILs above the threshold and the share of residents living in them, weighting by annual population (DS205). The panel runs from 2015, the first full year under the current zoning, to 2024, the last tax year with income data, and includes the 75 NILs with at least 500 residents and a rent in every year (750 observations). Rents and income are both in current euros, so deflating them would leave the ratio unchanged. Two household scenarios rescale the index: one median earner in 40~m$^2$ ($A^{40}_{it}=\tfrac{2}{3}A_{it}$) and two median earners in 60~m$^2$ ($A^{60d}_{it}=\tfrac{1}{2}A_{it}$).
 
 \subsection*{M4: Treatment and Controls}
 
-The M4 panel contains the 37 OMI zones quoted in every semester from 2014S2 to 2026S1; the outcome is log rent. Because the index divides every rent by the same citywide income, a difference-in-differences contrast in log rent equals the contrast in log affordability. A location is newly served if it lies within 500~m of an M4 station and more than 500~m from other metro lines. A zone is treated when at least 20\% of its area is newly served, and never exposed when none of it lies within 500~m of the M4. Treatment starts in the first semester in which the section was open throughout. Five zones are treated: D12 from 2023S1 and B13, B20, B21 and D24 from 2025S1; the second section serves no new zone (SI Appendix, Table~\ref{tab:m4timing}). Each treated zone is matched to the three most similar never-exposed zones on pre-opening rent and price levels, rent growth and resident composition. The six matched controls and the not-yet-treated zones of later sections form the comparison group (11 zones, 264 zone-semesters).
+The M4 panel contains the 37 OMI zones quoted in every semester from 2014S2 to 2026S1 (888 observations); the outcome is log rent. Because the index divides every rent by the same citywide income, a difference-in-differences contrast in log rent equals the contrast in log affordability.
 
-\subsection*{Estimation and Inference}
+On a regular grid, a point is newly served if it lies within 500~m of an M4 station and more than 500~m from any station of lines M1, M2, M3 and M5. The radius is a walking catchment and is close to the median distance between consecutive M4 stations (469~m). The exposure $E_{zk}$ of zone $z$ to section $k$ is the share of its grid points newly served by that section's stations. A zone is treated when $E_{zk}\ge0.20$ and never exposed when none of its points lies within 500~m of any M4 station; partially exposed zones are excluded. Treatment starts in the first semester in which the section was open throughout. Sections 1 and 3 opened on 26 November 2022 and 12 October 2024, so five zones are treated: D12 from 2023S1, and B13, B20, B21 and D24 from 2025S1. Section 2 serves no new zone, because its stations are within 500~m of M1 and M3 (Appendix, Table~\ref{tab:m4timing}).
 
-With staggered openings, two-way fixed effects use already-treated zones as controls \cite{goodmanbacon2021,dechaisemartin2020}, so we use the estimator of Callaway and Sant'Anna \cite{callaway2021}. For opening group $g$ and reference semester $g-1$,
+Each treated zone is matched to the three never-exposed zones closest in Euclidean distance on standardised covariates: 2014--2016 log rent and price levels, 2014--2019 rent growth, and the 2014 shares of foreign residents, residents aged 65 and over and single-person households. The six matched controls and the not-yet-treated zones of later sections form the comparison group (11 zones, 264 zone-semesters).
+
+\subsection*{Estimator and Event Study}
+
+With staggered openings, a two-way fixed-effects regression uses already-treated zones as controls for later-treated ones, which can bias the estimate when effects vary over time \cite{goodmanbacon2021,dechaisemartin2020}. We therefore use the estimator of Callaway and Sant'Anna \cite{callaway2021}. For opening group $g$ and reference semester $g-1$,
 \begin{equation}
-\mathrm{ATT}(g,t)=\left[\bar Y_{g,t}-\bar Y_{g,g-1}\right]-\left[\bar Y_{C,t}-\bar Y_{C,g-1}\right],
+\mathrm{ATT}(g,t)=\left[\bar Y_{g,t}-\bar Y_{g,g-1}\right]-\left[\bar Y_{C(g,t),t}-\bar Y_{C(g,t),g-1}\right],
 \label{eq:attgt}
 \end{equation}
-where $C$ contains the never-exposed and not-yet-treated zones. The main estimate averages post-opening effects, weighting groups by their number of treated zones; averaging by semester since opening gives the event study. Identification requires parallel trends, no anticipation after the reference semester and no spillovers onto controls. The effect is relative to comparable zones and covers three to seven post-opening semesters.
+where $Y$ is log rent and the control set $C(g,t)$ contains the zones that are never exposed or open after $\max(t,g-1)$; means are unweighted across zones. The main estimate averages post-opening effects, weighting each group by its number of treated zones $n_g$:
+\begin{equation}
+\mathrm{ATT}=\frac{\sum_g\sum_{t\ge g} n_g\,\mathrm{ATT}(g,t)}{\sum_g\sum_{t\ge g} n_g},
+\label{eq:attagg}
+\end{equation}
+so section 1 (one zone $\times$ 7 semesters) receives weight 7/19 and section 3 (four zones $\times$ 3 semesters) 12/19. Aggregating by event time $e=t-g$ gives the event study
+\begin{equation}
+\mathrm{ES}(e)=\frac{\sum_g n_g\,\mathrm{ATT}(g,g+e)}{\sum_g n_g},
+\label{eq:es}
+\end{equation}
+where the sums run over the groups observed at $e$ and $\mathrm{ES}(-1)=0$. The average pre-opening coefficient over $e=-8,\dots,-2$ serves as a placebo. Coefficients are in log points; percentages are $100\times(\exp(\cdot)-1)$. Identification requires parallel trends, no anticipation after the reference semester and no spillovers onto controls. The effect is relative to comparable zones and covers three to seven post-opening semesters.
 
-With five treated zones, cluster-robust standard errors are unreliable \cite{conley2011,mackinnon2018}. We compute permutation $p$-values by reassigning opening dates across the 11 zones (999 draws) and a 95\% confidence interval by inverting the test \cite{imbens2015}; event-study bands come from the same permutations \cite{montielolea2019}. The test is exact only if opening dates are exchangeable across zones, which is an assumption. The minimum detectable effect at 80\% power is 9.4\%. Robustness checks vary the control group, catchment, exposure threshold, treated zones and reference period, and add synthetic difference-in-differences \cite{arkhangelsky2021}.
+\subsection*{Inference and Statistical Power}
+
+With five treated zones, cluster-robust standard errors are unreliable \cite{conley2011,mackinnon2018}. We test the sharp null of no effect in any zone and semester by randomly reassigning the opening-group labels across the 11 zones (one zone in 2023S1, four in 2025S1, six controls) and recomputing the estimator for $B=999$ of the 2,310 possible assignments:
+\begin{equation}
+p=\frac{1+\#\{|\mathrm{ATT}_p|\ge|\mathrm{ATT}|\}}{1+B}.
+\label{eq:perm}
+\end{equation}
+The test is exact only if the observed assignment is one equally likely draw among the relabellings. Since opening dates follow the route of the line, this exchangeability is a maintained assumption. The 95\% confidence interval inverts the test under a constant additive effect \cite{imbens2015}: $\delta$ belongs to it if the test applied to $Y-\delta D$, with $D=1$ for treated zones after opening, does not reject at 5\%. For event-study coefficients we use the approximation $\widehat{\mathrm{ATT}}\pm c$, where $c$ is the 95th percentile of the permuted absolute estimates, and a simultaneous sup-$t$ band \cite{montielolea2019} (critical value 2.40). The minimum detectable effect at 80\% power is the smallest $\delta$ such that
+\begin{equation}
+\Pr\left(|\delta+e_p|\ge c\right)\ge0.8
+\label{eq:mde}
+\end{equation}
+over the permuted estimates $e_p$. With $c=0.062$ log points it equals 9.4\%.
+
+Robustness checks (Appendix) vary four elements: (\textit{i}) the control group, using all 20 never-exposed zones or only not-yet-treated zones; (\textit{ii}) the treatment definition, with catchments of 800 and 1,000~m and exposure thresholds of 10\% and 30\%; (\textit{iii}) the influence of single zones, leaving out one treated zone at a time; and (\textit{iv}) the reference period, using $g-2$ so that the partly served opening semester enters neither the base nor the effects. We also estimate synthetic difference-in-differences \cite{arkhangelsky2021}, which reweights control zones and pre-opening semesters so that the weighted controls track the treated zones before opening.
 
 % ============================================================================
 % RESULTS
@@ -242,32 +289,15 @@ Rents come from the OMI quotations available through Milan's open-data portal (d
 
 \paragraph{Zoning.} Until 2013 Milan was divided into 55 OMI zones with different boundaries, and the first semester of 2014 is a transition period in which part of the city still carries the old codes; we therefore use quotations from 2014S2 onwards. In the second half of 2024 OMI split two peripheral zones (D15 into D37 and D38, D30 into D39 and D40); we map the new zones back to the 2014 boundaries using area weights, so that each original zone's quotation is the area-weighted average of its successors. Neither zone is part of the M4 estimation sample.
 
-\subsection*{Neighbourhood Rents}
+\subsection*{Neighbourhood Rents and Income: Further Details}
 
-We map OMI quotations to current NIL boundaries using intersection-area weights, approximated by a regular grid of points with a spacing of about 28 metres. Each semester is linked to the zoning map in force in that semester. For NIL $i$ in semester $s$, rent and spatial coverage are
-\begin{equation}
-R_{is}=\frac{\sum_{z\in Q_s} n_{izs}\,R_{zs}}{\sum_{z\in Q_s} n_{izs}},\qquad
-C_{is}=\frac{\sum_{z\in Q_s} n_{izs}}{N_i},
-\label{eq:nilrent}
-\end{equation}
-where $n_{izs}$ counts the grid points of NIL $i$ falling in OMI zone $z$ under the zoning in force in semester $s$, $Q_s$ is the set of zones with a valid quotation in that semester, $R_{zs}$ is the quotation midpoint and $N_i$ counts all grid points in the NIL. Only quoted areas enter the average, and a NIL-semester is retained when $C_{is}\ge0.80$. The weights are surface weights, so non-residential land counts towards coverage and the neighbourhood rent is not weighted by dwellings or tenants. The area later quoted as zone C14 (Porta Nuova), carved out of zone C12, receives the C12 quotation until 2018S1, before separate C14 quotations become available in 2018S2. Annual rents average the two semesters of each year; the sample retains the NILs with at least 500 residents in 2019 and a rent observed in every year from 2015 to 2024.
-
-\subsection*{Median Income Benchmark}
-
-We use the distribution of Milanese taxpayers across total-income classes (DS531, tax years 2015--2024); income is aligned with rents by tax year. Class frequencies identify the class containing the median taxpayer, and interpolation assumes a uniform distribution within that class. Because net income increases monotonically with gross income, we transform the endpoints of the median class into net values and interpolate between them:
-\begin{equation}
-\tilde Y_t=f_t(L_t)+\frac{N_t/2-B_t}{n_t}\left[f_t(U_t)-f_t(L_t)\right],
-\label{eq:netincome}
-\end{equation}
-where $L_t$ and $U_t$ are the class endpoints, $N_t$ is the number of taxpayers, $B_t$ the number of taxpayers below the median class, $n_t$ its frequency and $f_t$ the year-specific gross-to-net transformation. Net income equals total income minus national personal income tax and the regional and municipal surcharges, plus the in-work tax bonus. Because DS531 does not record whether a taxpayer is an employee, a pensioner or self-employed, the baseline applies the tax credits for employees; it excludes household-specific deductions (dependants, medical expenses, mortgages) and transfers not recorded in tax returns. Applied to all taxpayers, the employee schedule implies an average tax rate of about 31\% of total income in 2015--2024, against about 27\% in the taxes actually paid (DS312): the baseline overstates taxes because deductions that are not modelled are actually claimed. The last section of this appendix shows the results under other tax assumptions.
+In the grid mapping (Eq.~\ref{eq:nilrent}) only quoted areas enter the average, and non-residential land counts towards coverage. The area later quoted as zone C14 (Porta Nuova), carved out of zone C12, receives the C12 quotation until 2018S1, before separate C14 quotations become available in 2018S2. The population threshold of 500 residents refers to 2019. Income is aligned with rents by tax year. The baseline net income (Eq.~\ref{eq:netincome}) excludes household-specific deductions (dependants, medical expenses, mortgages) and transfers not recorded in tax returns; it overstates taxes (simulated average rate about 31\% of total income in 2015--2024, against 27\% actually paid) because deductions that are not modelled are actually claimed. The last section of this appendix shows the results under other tax assumptions.
 
 The share of residents above the threshold uses annual resident counts (DS205) as weights and the population of the 75 NILs as denominator. It is not an official overburden rate: it uses a hypothetical dwelling, quoted rents and a simulated individual income instead of observed household costs and disposable income. Rents and income are both in current euros; deflating both by the same price index would leave their ratio unchanged.
 
-\subsection*{M4: Exposure, Timing and Matching}
+\subsection*{M4: Timing and Matched Controls}
 
-We overlay a regular grid of points on the city. A point is \textit{newly served} if it lies within 500~m of an M4 station and more than 500~m from any station of the other metro lines (M1, M2, M3, M5). A zone's exposure to an opening section is the share of its grid points newly served by that section's stations. Partially exposed zones and zones near the M4 already served by other lines are excluded. The 500~m radius corresponds to the walking catchment of an urban station and is close to the median distance between consecutive M4 stations (469~m).
-
-The first treated period of a zone is the first semester during which its section was open for all or almost all of the semester (Table~\ref{tab:m4timing}). Sections 1 and 3 opened late in the year (26 November 2022 and 12 October 2024), so their first treated semesters are 2023S1 and 2025S1. Section 2 newly serves no zone, because its stations (Tricolore and San Babila) are within 500~m of the M1 and M3 lines.
+Table~\ref{tab:m4timing} reports the opening dates. Zones near the M4 that are already served by other lines are excluded together with partially exposed zones. Section 2 newly serves no zone because its stations (Tricolore and San Babila) are within 500~m of the M1 and M3 lines.
 
 \begin{table*}[tbhp]
 \centering
@@ -287,32 +317,15 @@ Section & Opening date & Opening semester & First treated & Post-opening semeste
 \addtabletext{Source: authors' elaboration on OMI and Comune di Milano open data (DS535).}
 \end{table*}
 
-For each treated zone we select the three never-exposed zones most similar before the metro, by Euclidean distance on standardised covariates: the 2014--2016 levels of log rents and log sale prices, the 2014--2019 growth of log rents, and the 2014 shares of foreign residents, of residents aged 65 and over and of single-person households, mapped from neighbourhoods to zones by area overlap. This yields six matched controls (B15, C19, D18, D20, D28, D36), to which the zones of later sections are added as not-yet-treated controls until they open.
+The composition covariates used for matching are mapped from neighbourhoods to zones by area overlap. The six matched controls are B15, C19, D18, D20, D28 and D36; the zones of later sections are added as not-yet-treated controls until they open.
 
-\subsection*{M4: Aggregation and Event Study}
+\subsection*{M4: Event Study Details}
 
-In Eq.~\ref{eq:attgt} the control set $C(g,t)$ contains the sample zones that are never exposed or that open after $\max(t,g-1)$, and means are unweighted across zones. The main estimate weights each group by its number of treated zones $n_g$:
-\begin{equation}
-\mathrm{ATT}=\frac{\sum_g\sum_{t\ge g} n_g\,\mathrm{ATT}(g,t)}{\sum_g\sum_{t\ge g} n_g},
-\label{eq:attagg}
-\end{equation}
-so that section 1 (one zone $\times$ 7 semesters) receives weight 7/19 and section 3 (four zones $\times$ 3 semesters) weight 12/19. Aggregating by time relative to opening, $e=t-g$, gives the event study
-\begin{equation}
-\mathrm{ES}(e)=\frac{\sum_g n_g\,\mathrm{ATT}(g,g+e)}{\sum_g n_g},
-\label{eq:es}
-\end{equation}
-where the sums run over the groups observed at $e$ and $\mathrm{ES}(-1)=0$ by construction. Pre-opening coefficients assess differential trends; their average over $e=-8,\dots,-2$ is reported as a placebo (main specification: $+0.028$ log points, $p=0.52$). Coefficients are in log points; percentages are $100\times(\exp(\cdot)-1)$. In the event study, rents in the M4 zones were between about 2.5 and 6.5 log points above the matched controls from $e=-12$ to $e=-7$ and converged steadily to zero by $e=-1$. The first post-opening coefficient is $-0.035$ (95\% CI $-0.072$ to $+0.002$). From $e=+3$ to $+6$ the coefficients rest on a single zone (D12, section 1), so the further fall to $-0.09$ reflects the change in composition rather than a growing effect.
+The pre-opening placebo (average of $\mathrm{ES}(e)$ over $e=-8,\dots,-2$, Eq.~\ref{eq:es}) is $+0.028$ log points ($p=0.52$) in the main specification. In the event study, rents in the M4 zones were between about 2.5 and 6.5 log points above the matched controls from $e=-12$ to $e=-7$ and converged steadily to zero by $e=-1$. The first post-opening coefficient is $-0.035$ (95\% CI $-0.072$ to $+0.002$). From $e=+3$ to $+6$ the coefficients rest on a single zone (D12, section 1), so the further fall to $-0.09$ reflects the change in composition rather than a growing effect.
 
-\subsection*{M4: Inference and Statistical Power}
+\subsection*{M4: Inference Details}
 
-We test the sharp null that the M4 had no effect on any zone in any semester. In the main sample of 11 zones we randomly reassign the opening-group labels (one zone opening in 2023S1, four in 2025S1, six controls), keeping the number of zones per group fixed, and recompute the full estimator for each of 999 draws, out of 2,310 distinct assignments. The two-sided $p$-value is
-\begin{equation}
-p=\frac{1+\#\{|\mathrm{ATT}_p|\ge|\mathrm{ATT}|\}}{1+B},
-\label{eq:perm}
-\end{equation}
-with $B=999$; the same procedure gives the $p$-value of the placebo. The test has exact finite-sample level only if, under the null, the observed assignment of opening dates is one equally likely draw among the relabellings. Because the dates were set by the route of the line and the treated zones are central, this exchangeability is a maintained assumption; the test also conditions on the matched sample, which is not re-drawn within permutations.
-
-For the main estimate we obtain a 95\% confidence interval by inverting the permutation test under a constant additive effect \cite{imbens2015}: a value $\delta$ belongs to the interval if the test of no effect applied to $Y-\delta D$, where $D=1$ for treated zones after their own opening, does not reject at the 5\% level. For event-study coefficients and secondary checks we use the faster approximation $\widehat{\mathrm{ATT}}\pm c$, where $c$ is the 95th percentile of the permuted $|$estimates$|$, together with a simultaneous sup-$t$ band \cite{montielolea2019} built from the same permutation distribution over $e=-12,\dots,6$ (critical value $\hat c=2.40$). Under the same constant-effect approximation, the minimum detectable effect with 80\% power is the smallest $\delta$ such that $P(|\delta+e_p|\ge c)\ge0.8$ over the permuted estimates $e_p$. For the main specification $c=0.062$ log points and the minimum detectable effect is 9.4\% (Monte Carlo error about 0.3 percentage points).
+The permutations keep the number of zones per opening group fixed, and the same procedure (Eq.~\ref{eq:perm}) gives the $p$-value of the placebo. The test conditions on the matched sample, which is not re-drawn within permutations. The approximate interval $\widehat{\mathrm{ATT}}\pm c$ is also used for secondary checks, and the sup-$t$ band covers $e=-12,\dots,6$ jointly. The minimum detectable effect (Eq.~\ref{eq:mde}) has a Monte Carlo error of about 0.3 percentage points.
 
 \subsection*{Affordability: First and Last Decile}
 

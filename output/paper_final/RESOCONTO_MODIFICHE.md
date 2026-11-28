@@ -115,6 +115,17 @@ Il limite è 3.000 parole per tutto tranne l'appendice. Il testo è sceso da cir
 
 Nessun numero è cambiato. Tutte le analisi restano descritte, in parte solo in appendice.
 
+**Terza revisione: formule riportate nel Methods.** Su richiesta del gruppo, il Methods contiene di nuovo tutte le formule e i calcoli:
+- affitto e copertura per NIL (Eq. 1);
+- reddito mediano netto (Eq. 2);
+- indice (Eq. 3) e scenari ($A^{40}=\tfrac23A$, $A^{60d}=\tfrac12A$);
+- esposizione $E_{zk}$ e soglia del 20%;
+- ATT(g,t), aggregazione con pesi 7/19 e 12/19, event study (Eq. 4–6);
+- p-value di permutazione (Eq. 7), intervallo per inversione del test, MDE (Eq. 8);
+- elenco dei controlli di robustezza.
+
+Dall'appendice ho tolto i doppioni; restano solo i dettagli residui. Conteggio senza titolo e Abstract: circa 2.740 parole di testo più circa 90 di didascalie, quindi circa 2.830, sotto le 3.000.
+
 ## 6. I "(?)" nel PDF compilato
 
 Nel sorgente non c'è nessun "(?)". È il segno che LaTeX stampa quando una `\cite` non trova la voce bibliografica, cioè quando BibTeX non ha prodotto la bibliografia. Su Overleaf vanno controllati tre punti:
