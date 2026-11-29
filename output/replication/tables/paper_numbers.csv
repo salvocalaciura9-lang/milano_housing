@@ -1,0 +1,177 @@
+step,item,value
+B3,NILs in the balanced panel,75
+B3,NIL-year observations,750
+B4,"Share of residents in NILs out of reach, 2015 (%)",24.7324923945962
+B4,"NILs out of reach (of 75), 2015",16
+B4,"Share of residents in NILs out of reach, 2022 (%)",29.66592032632069
+B4,"NILs out of reach (of 75), 2022",20
+B4,"Share of residents in NILs out of reach, 2024 (%)",43.17664302544976
+B4,"NILs out of reach (of 75), 2024",27
+B4,"Growth of the median NIL rent, 2015-2024 (%)",45.36669523627679
+B4,"Growth of median net income, 2015-2024 (%)",24.12242008845231
+B4,"Growth of the median NIL rent, 2022-2024 (%)",30.56839856802431
+B4,"Growth of median net income, 2022-2024 (%)",9.181051223196569
+B4,"Affordable NILs, one earner 60 m2, 2024",48
+B4,"Affordable NILs, one earner 60 m2, 2015",59
+B4,"Index 2024, median across NILs (%)",37.72889935856552
+B4,"Index 2024, minimum (%)",25.67010770445124
+B4,"Index 2024, maximum (%)",83.86985890077128
+B4,"Index 2024, 10th percentile (%)",33.06661186244451
+B4,"Index 2024, 90th percentile (%)",54.90493833911827
+B4,"Average rent, first decile (EUR/m2)",9.178589077427707
+B4,"Residents, first decile",134371
+B4,"Average rent, last decile (EUR/m2)",19.65018141742639
+B4,"Residents, last decile",167725
+B5,"Simulated average tax rate, employee credits, 2015-2024 mean (%)",31.33449879307299
+B5,"Actual average tax rate (DS312), 2015-2024 mean (%)",27.0640035269752
+B5,"Calibration ratio k, minimum",.8498881656506782
+B5,"Calibration ratio k, maximum",.8768210700826469
+C1,Zone-semesters in the main sample (11 zones),264
+C1,"Zone-semesters, 37 zones quoted in every semester",888
+C2,TWFE: estimate (%),-12.20401111726427
+C2,TWFE: cluster 95% CI low (%),-21.51967301660487
+C2,TWFE: cluster 95% CI high (%),-1.782574561286632
+C2,"(1) Main, log rent: estimate (%)",-4.557336358692964
+C2,"(1) Main, log rent: approx. 95% CI low (%)",-10.44395481721376
+C2,"(1) Main, log rent: approx. 95% CI high (%)",1.71621607849417
+C2,"(1) Main, log rent: permutation p",.142
+C2,"(1) Main, log rent: pre-opening placebo",.0282391496538498
+C2,"(1) Main, log rent: placebo permutation p",.547
+C2,"(1) Main, log rent: estimate (log points)",-.0466444995213786
+C2,"(2) All never-exposed, log rent: estimate (%)",-3.984213864163022
+C2,"(2) All never-exposed, log rent: approx. 95% CI low (%)",-9.530700720330199
+C2,"(2) All never-exposed, log rent: approx. 95% CI high (%)",1.902316705071239
+C2,"(2) All never-exposed, log rent: permutation p",.211
+C2,"(2) All never-exposed, log rent: pre-opening placebo",.0518720721584184
+C2,"(2) All never-exposed, log rent: placebo permutation p",.205
+C2,"(3) Not-yet-treated only, log rent: estimate (%)",3.192192160495289
+C2,"(3) Not-yet-treated only, log rent: approx. 95% CI low (%)",-4.633834703262563
+C2,"(3) Not-yet-treated only, log rent: approx. 95% CI high (%)",11.66044571211133
+C2,"(3) Not-yet-treated only, log rent: permutation p",.574
+C2,"(3) Not-yet-treated only, log rent: pre-opening placebo",-.0451348521616314
+C2,"(3) Not-yet-treated only, log rent: placebo permutation p",.593
+C2,(4) Sale prices: estimate (%),-3.092601476048396
+C2,(4) Sale prices: approx. 95% CI low (%),-8.114710527264146
+C2,(4) Sale prices: approx. 95% CI high (%),2.203997425142612
+C2,(4) Sale prices: permutation p,.27
+C2,(4) Sale prices: pre-opening placebo,-.009952741595302
+C2,(4) Sale prices: placebo permutation p,.832
+C2,"(5) Out-migration, all never-exposed NILs: estimate",-2.034043605834587
+C2,"(5) Out-migration, all never-exposed NILs: approx. 95% CI low",-6.470337011188116
+C2,"(5) Out-migration, all never-exposed NILs: approx. 95% CI high",2.402249799518942
+C2,"(5) Out-migration, all never-exposed NILs: permutation p",.274
+C2,"(5) Out-migration, all never-exposed NILs: pre-opening placebo",-.2603675453622189
+C2,"(5) Out-migration, all never-exposed NILs: placebo permutation p",.876
+C2,"(6) Out-migration, matched NILs: estimate",-2.387738159068092
+C2,"(6) Out-migration, matched NILs: approx. 95% CI low",-4.929148295617033
+C2,"(6) Out-migration, matched NILs: approx. 95% CI high",.1536719774808479
+C2,"(6) Out-migration, matched NILs: permutation p",.06
+C2,"(6) Out-migration, matched NILs: pre-opening placebo",-1.185016200588259
+C2,"(6) Out-migration, matched NILs: placebo permutation p",.114
+C3,(1) matched + not-yet-treated: exact 95% CI low (%),-9.747677064871429
+C3,(1) matched + not-yet-treated: exact 95% CI high (%),2.249174794302222
+C3,(2) all never-exposed + not-yet-treated: exact 95% CI low (%),-9.532058073804651
+C3,(2) all never-exposed + not-yet-treated: exact 95% CI high (%),2.209760867481347
+C3,Sup-t critical value of the simultaneous band,2.411401796408885
+C3,"ES(0), log points",-.0349570334807621
+C3,"ES(1), log points",-.0364463199341715
+C3,"ES(2), log points",-.0543161559697869
+C3,ES(0): pointwise 95% CI low,-.0747104218013639
+C3,ES(0): pointwise 95% CI high,.0047963548398397
+C4,"(1) critical value c, log points",.0636610540096662
+C4,(1) MDE at 80% power (%),9.408810860687456
+C4,"(1) MDE Monte Carlo s.e. (percentage points, approx.)",.2798338822450648
+C4,(2) MDE at 80% power (%),9.709058207085652
+C4,"(1) MDE, sample ending 2025S2 (%)",8.693523752638832
+C5,Leave one out: lowest estimate (%),-5.585180120752719
+C5,Leave one out: highest estimate (%),-3.552454424237128
+C5,Leave one out: lowest p,.036
+C5,Leave one out: highest p,.267
+C6,"Catchment 800 m, log rent: estimate (%)",-5.205625799830726
+C6,"Catchment 800 m, log rent: approx. 95% CI low (%)",-14.64135349790582
+C6,"Catchment 800 m, log rent: approx. 95% CI high (%)",5.27314745766565
+C6,"Catchment 800 m, log rent: permutation p",.378
+C6,"Catchment 800 m, log rent: pre-opening placebo",.0072096846638861
+C6,"Catchment 800 m, log rent: placebo permutation p",.886
+C6,Catchment 800 m: treated zones,3
+C6,"Catchment 800 m, out-migration (6): estimate",-3.507259457032194
+C6,"Catchment 800 m, out-migration (6): approx. 95% CI low",-5.841390840740917
+C6,"Catchment 800 m, out-migration (6): approx. 95% CI high",-1.173128073323471
+C6,"Catchment 800 m, out-migration (6): permutation p",.008
+C6,"Catchment 800 m, out-migration (6): pre-opening placebo",-1.182639630570743
+C6,"Catchment 800 m, out-migration (6): placebo permutation p",.22
+C6,"Catchment 1,000 m, log rent: estimate (%)",-1.339149938578765
+C6,"Catchment 1,000 m, log rent: approx. 95% CI low (%)",-11.0737216147008
+C6,"Catchment 1,000 m, log rent: approx. 95% CI high (%)",9.461044716916977
+C6,"Catchment 1,000 m, log rent: permutation p",.83
+C6,"Catchment 1,000 m, log rent: pre-opening placebo",.0132522494235049
+C6,"Catchment 1,000 m, log rent: placebo permutation p",.772
+C6,"Catchment 1,000 m: treated zones",4
+C6,"Catchment 1,000 m, out-migration (6): estimate",-2.584206946223186
+C6,"Catchment 1,000 m, out-migration (6): approx. 95% CI low",-5.139699979622341
+C6,"Catchment 1,000 m, out-migration (6): approx. 95% CI high",-.0287139128240312
+C6,"Catchment 1,000 m, out-migration (6): permutation p",.052
+C6,"Catchment 1,000 m, out-migration (6): pre-opening placebo",-.4156057766640382
+C6,"Catchment 1,000 m, out-migration (6): placebo permutation p",.64
+C6,"Threshold 10%, log rent: estimate (%)",-4.618079200410142
+C6,"Threshold 10%, log rent: approx. 95% CI low (%)",-8.562368644905071
+C6,"Threshold 10%, log rent: approx. 95% CI high (%)",-.503647343088065
+C6,"Threshold 10%, log rent: permutation p",.028
+C6,"Threshold 10%, log rent: pre-opening placebo",.0299379515342167
+C6,"Threshold 10%, log rent: placebo permutation p",.362
+C6,Threshold 10%: treated zones,10
+C6,"Threshold 10%, out-migration (6): estimate",-3.558854829326329
+C6,"Threshold 10%, out-migration (6): approx. 95% CI low",-5.953578398812789
+C6,"Threshold 10%, out-migration (6): approx. 95% CI high",-1.164131259839869
+C6,"Threshold 10%, out-migration (6): permutation p",.012
+C6,"Threshold 10%, out-migration (6): pre-opening placebo",-1.181477967404704
+C6,"Threshold 10%, out-migration (6): placebo permutation p",.24
+C6,"Threshold 30%, log rent: estimate (%)",-4.247343589106123
+C6,"Threshold 30%, log rent: approx. 95% CI low (%)",-10.8659993655937
+C6,"Threshold 30%, log rent: approx. 95% CI high (%)",2.862781256152536
+C6,"Threshold 30%, log rent: permutation p",.318
+C6,"Threshold 30%, log rent: pre-opening placebo",.0014477760899878
+C6,"Threshold 30%, log rent: placebo permutation p",.916
+C6,Threshold 30%: treated zones,2
+C6,"Threshold 30%, out-migration (6): estimate",-2.155046894543309
+C6,"Threshold 30%, out-migration (6): approx. 95% CI low",-6.042871046956732
+C6,"Threshold 30%, out-migration (6): approx. 95% CI high",1.732777257870113
+C6,"Threshold 30%, out-migration (6): permutation p",.236
+C6,"Threshold 30%, out-migration (6): pre-opening placebo",-.6321676265423625
+C6,"Threshold 30%, out-migration (6): placebo permutation p",.5600000000000001
+C7,"Reference g-2, log rent: estimate (%)",-4.374406846065182
+C7,"Reference g-2, log rent: approx. 95% CI low (%)",-13.3447674601925
+C7,"Reference g-2, log rent: approx. 95% CI high (%)",5.524545927924152
+C7,"Reference g-2, log rent: permutation p",.37
+C7,"Reference g-2, log rent: pre-opening placebo",.0364642152850805
+C7,"Reference g-2, log rent: placebo permutation p",.195
+C7,"Treatment from opening semester, log rent: estimate (%)",-3.49049938735867
+C7,"Treatment from opening semester, log rent: approx. 95% CI low (%)",-11.47418190472878
+C7,"Treatment from opening semester, log rent: approx. 95% CI high (%)",5.213189879562918
+C7,"Treatment from opening semester, log rent: permutation p",.453
+C7,"Treatment from opening semester, log rent: pre-opening placebo",.0397186635486605
+C7,"Treatment from opening semester, log rent: placebo permutation p",.21
+C7,"Reference g-2, out-migration (6): estimate",-.9631847304925896
+C7,"Reference g-2, out-migration (6): approx. 95% CI low",-3.79159851755222
+C7,"Reference g-2, out-migration (6): approx. 95% CI high",1.865229056567041
+C7,"Reference g-2, out-migration (6): permutation p",.508
+C7,"Reference g-2, out-migration (6): pre-opening placebo",.1931115402569
+C7,"Reference g-2, out-migration (6): placebo permutation p",.8120000000000001
+C8,sdid: estimate (%),-3.803575849498797
+C8,sdid: 95% CI low (%),-10.17945404287494
+C8,sdid: 95% CI high (%),3.024891696386667
+C8,sdid: p (placebo s.e.),.267736084556235
+C8,sdid: pre-trend,.0148798939344533
+C8,did: estimate (%),-12.53452133371986
+C8,did: 95% CI low (%),-21.62309804805408
+C8,did: 95% CI high (%),-2.392034288214573
+C8,did: p (placebo s.e.),.0167331910671942
+C8,did: pre-trend,.0540199610705935
+C8,sdid: effective number of control zones,11.01191206126522
+C8,sdid: largest unit weight,.1728224750726199
+C8,C&S never-exposed controls (SDID sample): estimate (%),-4.05700150028575
+C8,C&S never-exposed controls (SDID sample): approx. 95% CI low (%),-9.647896476498808
+C8,C&S never-exposed controls (SDID sample): approx. 95% CI high (%),1.879852290565354
+C8,C&S never-exposed controls (SDID sample): permutation p,.207
+C8,C&S never-exposed controls (SDID sample): pre-opening placebo,.0540199610705929
+C8,C&S never-exposed controls (SDID sample): placebo permutation p,.199
