@@ -1,0 +1,380 @@
+% =============================================================================
+% Slides: "Milan for whom? Housing Affordability and the Impact of the M4 Metro
+% Line". Beamer, 16:9, standard packages only (works on Overleaf).
+% Upload this file and the figures to the same Overleaf project, set it as main
+% document and compile with pdfLaTeX.
+% Numbers from output/paper_final/main.tex (index 2015-2024, M4 radius 500 m).
+% =============================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}                                   % NEW: needed for cards, arrows, boxes
+\usetikzlibrary{arrows.meta,positioning}            % NEW
+\graphicspath{{figures/}{./}}                       % NEW: figures in figures/ or next to this file
+
+% ---- look ----------------------------------------------------------------
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{accent}{RGB}{9,72,170}     % blue   #0948AA
+\definecolor{warm}{RGB}{198,117,54}     % orange #C67536
+\definecolor{ink}{RGB}{34,34,34}
+\definecolor{muted}{HTML}{5C6884}       % NEW: grey-blue for captions
+\definecolor{softblue}{HTML}{EAF0F9}    % NEW: light blue fill
+\definecolor{softwarm}{HTML}{F8EEE5}    % NEW: light orange fill
+\setbeamercolor{frametitle}{fg=accent}
+\setbeamercolor{title}{fg=accent}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamertemplate{itemize item}{\color{accent}$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{accent}--}
+\setbeamertemplate{footline}{%
+  \hfill{\scriptsize\color{gray}\insertshorttitle\quad\insertframenumber/\inserttotalframenumber}\hspace*{1em}\vspace*{0.6em}}
+\setlength{\leftmargini}{1.2em}
+
+\newcommand{\src}[1]{\par\vspace{2pt}{\tiny\color{gray}#1}}
+
+% big number with a caption underneath (for key results)
+\newcommand{\bignum}[3]{% #1 colour, #2 number, #3 caption
+  \begin{minipage}[t]{\linewidth}\centering
+    {\fontsize{26}{28}\selectfont\bfseries\color{#1}#2}\\[3pt]
+    {\footnotesize\color{muted}#3}
+  \end{minipage}}
+% rounded card used for steps and scenarios
+\tikzset{card/.style={draw=none,fill=#1,rounded corners=6pt,
+  text width=3.9cm,minimum height=2.6cm,align=left,inner sep=7pt}}
+% NEW: one-line takeaway banner at the bottom of a slide
+\newcommand{\takeaway}[1]{\vfill
+  \begin{tikzpicture}\node[fill=softblue,rounded corners=4pt,inner sep=6pt,
+    text width=\dimexpr\linewidth-12pt\relax,align=left]
+    {\small\color{accent}\textbf{Takeaway:}\ \color{ink}#1};\end{tikzpicture}}
+
+% ---- title page ------------------------------------------------------------
+\title[Milan for whom?]{Milan for whom?}
+\subtitle{Housing Affordability and the Impact of the M4 Metro Line}
+\author{Salvatore Calaciura \and Mattia Colombo \and Federica Leaci \and Sofia Pangher \and Yigit Yildiz}
+\institute{20886 - Foundations of Social Sciences}
+\date{GROUP 11}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% =============================================================================
+
+%SLIDE 2
+\section{Introduction}
+
+\begin{frame}{Why rental affordability in Milan?}
+  \begin{itemize}
+    \setlength{\itemsep}{8pt}
+    \item Rising rents and protests have put housing access at the centre of public debate.
+    \item Housing costs in Milan have grown faster than incomes and wages (Bricocoli \& Peverini, 2024).
+    \item A new metro line, the M4, opened in three stages between 2022 and 2024.
+  \end{itemize}
+\end{frame}
+
+%SLIDE 3
+\begin{frame}{Research question}
+  How has housing affordability evolved across Milan's neighbourhoods,
+  and what effect did the opening of the M4 metro line have on
+  affordability in nearby areas?
+
+  \vspace{0.5cm}
+
+  \begin{enumerate}
+    \setlength{\itemsep}{10pt}
+    \item Which neighbourhoods saw rents for a standard dwelling exceed
+    \textbf{40\% of the median Milanese taxpayer's net income},
+    and when?
+
+    \item How did housing affordability change near \textbf{M4 stations}
+    following their opening, relative to comparable neighbourhoods
+    elsewhere in Milan?
+  \end{enumerate}
+\end{frame}
+
+%SLIDE 4
+\begin{frame}{Literature and contribution}
+  \begin{itemize}
+    \setlength{\itemsep}{8pt}
+
+    \item \textbf{Motivation:} housing costs in Milan have outpaced
+    incomes and wages (Bricocoli \& Peverini, 2024).
+
+    \item \textbf{Affordability index:} OMI rents for a standard dwelling
+    compared with a citywide reference income (Banca d'Italia, 2026);
+    40\% of disposable household income as the overburden benchmark
+    (OECD, 2024).
+
+    \item \textbf{M4 case study:} rents may reflect infrastructure
+    services more directly than sale prices (Melser, 2020);
+    staggered difference-in-differences accommodates different
+    opening dates and heterogeneous effects
+    (Callaway \& Sant'Anna, 2021).
+
+    \item \textbf{Contribution:} linking neighbourhood affordability
+    trends with the impact of public transport investment
+    on housing pressure.
+  \end{itemize}
+\end{frame}
+
+% =============================================================================
+\section{Data and methods}
+
+\begin{frame}{Data}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Source & Used for & Coverage \\
+    \midrule
+    OMI, Agenzia delle Entrate & Rent quotations, civil dwellings & OMI zones, 2014S2--2026S1 \\
+    Comune di Milano, DS531, DS312 & Taxpayers by income class; taxes paid & Citywide, 2015--2024 \\
+    Comune di Milano, DS205 & Residents (weights) & NILs, yearly \\
+    Comune di Milano, DS535 & Metro stations and lines & Coordinates \\
+    \bottomrule
+  \end{tabular}
+  \vspace{10pt}
+  \begin{itemize}
+    \item OMI values are reference quotations (min--max intervals), not contract rents
+    \item Midpoint of the interval, EUR per m$^2$ of gross floor area per month
+  \end{itemize}
+\end{frame}
+
+% CHANGED: three-step diagram instead of a bullet list
+\begin{frame}{From OMI zones to neighbourhoods}
+  \vspace{4pt}
+  \centering
+  \begin{tikzpicture}[node distance=0.55cm, >={Stealth[length=7pt]}]
+    \node[card=softblue] (a) {{\color{accent}\textbf{1. Overlay}}\\[3pt]
+      \small OMI zones and NILs do not nest: a grid of points every $\approx$28\,m gives area weights};
+    \node[card=softblue, right=of a] (b) {{\color{accent}\textbf{2. Aggregate}}\\[3pt]
+      \small NIL rent = area-weighted mean of the quoted zones};
+    \node[card=softblue, right=of b] (c) {{\color{accent}\textbf{3. Filter}}\\[3pt]
+      \small Kept only if quoted zones cover $\geq$80\% of the NIL};
+    \draw[->, thick, accent] (a) -- (b);
+    \draw[->, thick, accent] (b) -- (c);
+  \end{tikzpicture}
+
+  \vspace{18pt}
+  \begin{tikzpicture}
+    \node[fill=softwarm, rounded corners=5pt, inner sep=8pt, text width=12.4cm, align=center]
+      {\color{warm}\textbf{Sample:}\ \color{ink}\textbf{75 NILs} with a rent in every year 2015--2024
+       \;\textperiodcentered\; 750 NIL-years \;\textperiodcentered\; NILs with $<$500 residents excluded};
+  \end{tikzpicture}
+\end{frame}
+
+% CHANGED: formula in a box, numerator/denominator columns, takeaway banner
+\begin{frame}{The affordability index}
+  \vspace{2pt}
+  \centering
+  \begin{tikzpicture}
+    \node[fill=softblue, rounded corners=6pt, inner sep=10pt] {%
+      $\displaystyle A_{it}=\frac{12\times 60\times R_{it}}{\tilde{Y}_{t}}$
+      \qquad
+      {\color{warm}\textbf{out of reach if} $A_{it}>0.40$}};
+  \end{tikzpicture}
+
+  \vspace{12pt}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{accent}Numerator}\\[2pt]
+      \small $R_{it}$: monthly OMI rent per m$^2$ in NIL $i$, for a standard \textbf{60\,m$^2$} dwelling
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{accent}Denominator}\\[2pt]
+      \small $\tilde{Y}_{t}$: simulated median \textbf{net} income of Milanese taxpayers
+      (IRPEF, surcharges, employee credits, bonuses)
+    \end{column}
+  \end{columns}
+
+  \takeaway{the same income in every NIL, so the index asks \emph{where could a median earner rent?},
+    not what current residents pay. Threshold: OECD housing cost overburden (40\%).}
+\end{frame}
+
+% =============================================================================
+\section{Results: affordability}
+
+% CHANGED: big numbers next to the chart
+\begin{frame}{How many neighbourhoods are out of reach?}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{fig1_share_out_of_reach.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \bignum{accent}{21\% $\rightarrow$ 36\%}{NILs out of reach, 2015 $\rightarrow$ 2024 (16 $\rightarrow$ 27)}
+
+      \vspace{12pt}
+      \bignum{warm}{25\% $\rightarrow$ 43\%}{residents living in them}
+
+      \vspace{12pt}
+      {\footnotesize Stable until 2022, then a sharp rise:\\
+       rents \textbf{+45\%} vs net income \textbf{+24\%} (2015--2024)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% CHANGED: full-width map with a one-line summary
+\begin{frame}{Where are they?}
+  \centering
+  \includegraphics[width=0.86\linewidth]{fig2_map_affordability_2015_2024.png}
+
+  \vspace{2pt}
+  {\small
+  \textcolor{warm}{\textbf{Centre and first ring}} out of reach
+  \quad\textperiodcentered\quad red area \textbf{spreads outwards} by 2024
+  \quad\textperiodcentered\quad \textcolor{accent}{\textbf{periphery}} below 40\% but closer}
+\end{frame}
+
+\begin{frame}{What can a median earner afford?}
+  \vspace{4pt}
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm]
+    \node[card=softwarm] (a) {{\color{warm}\textbf{One earner, 60\,m$^2$}}\\[2pt]
+      {\footnotesize Budget EUR 719/month}\\[4pt]
+      {\Large\bfseries 48\,/\,75} {\footnotesize NILs}\\
+      {\footnotesize affordable (59 in 2015)}};
+    \node[card=softblue, right=of a] (b) {{\color{accent}\textbf{One earner, 40\,m$^2$}}\\[2pt]
+      {\footnotesize Budget EUR 719/month}\\[4pt]
+      {\Large\bfseries 71\,/\,75} {\footnotesize NILs}\\
+      {\footnotesize all but 4 central NILs}};
+    \node[card=softblue, right=of b] (c) {{\color{accent}\textbf{Two earners, 60\,m$^2$}}\\[2pt]
+      {\footnotesize Budget EUR 1,437/month}\\[4pt]
+      {\Large\bfseries 73\,/\,75} {\footnotesize NILs}\\
+      {\footnotesize all but Duomo and Brera}};
+  \end{tikzpicture}
+
+  \vspace{6pt}
+  {\footnotesize\color{muted} Maximum affordable rent in 2024: EUR 11.98, 17.97 and 23.95 per m$^2$}
+
+  \takeaway{the squeeze hits \textbf{one-income households looking for a family-size home}.}
+\end{frame}
+
+% =============================================================================
+\section{The M4 case study}
+
+\begin{frame}{M4 Use Case: which areas are treated?}
+  \begin{columns}[T]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{m4_map_omi_zones.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{itemize}\setlength{\itemsep}{6pt}\small
+        \item Openings: Nov 2022, Jul 2023, Oct 2024
+        \item Treated: $\geq$20\% of the zone within 500 m of a new M4 station and $>$500 m from other lines
+        \item 5 treated zones: D12 (2023S1); B13, B20, B21, D24 (2025S1)
+        \item 6 matched never-exposed controls
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{M4 -- Design and inference}
+  \begin{itemize}\setlength{\itemsep}{8pt}
+    \item Callaway--Sant'Anna difference-in-differences: each opening group is compared only with never- or not-yet-treated zones
+    \item Outcome: log OMI rent (= log rent-to-income, since income is common to all zones)
+    \item Few treated zones $\Rightarrow$ randomisation inference: 999 permutations of the opening groups
+    \item Assumptions: parallel trends, no anticipation, no spillovers onto controls
+  \end{itemize}
+  \[
+    \mathrm{ATT}(g,t)=\left[\bar Y_{g,t}-\bar Y_{g,g-1}\right]-\left[\bar Y_{C(g,t),t}-\bar Y_{C(g,t),g-1}\right]
+  \]
+\end{frame}
+
+\begin{frame}{M4 -- Results}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{fig3_m4_event_study_rent.png}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}\setlength{\itemsep}{8pt}\small
+        \item Rents in served zones grew \textbf{4.6\% less} than in controls ($p=0.13$): no increase
+        \item 95\% interval $[-9.7\%,\,+2.2\%]$: increases above $\approx$2\% ruled out
+        \item Relative decline started \emph{before} opening: not a causal fall in rents
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{M4 -- Robustness}
+  \begin{itemize}\setlength{\itemsep}{9pt}
+    \item All 20 never-exposed zones as controls: $-4.0\%$ ($p=0.24$)
+    \item Catchment of 800 or 1,000 m, exposure threshold 10\% or 30\%: estimates between $-1\%$ and $-6\%$
+    \item Leaving out one zone at a time, alternative timing, synthetic DiD: same conclusion
+    \item Power: 80\% only for effects of about $\pm 9\%$
+  \end{itemize}
+\end{frame}
+
+% =============================================================================
+\section{Conclusions}
+
+\begin{frame}{Limitations}
+  \begin{itemize}\setlength{\itemsep}{8pt}
+    \item Index: quoted rents for a hypothetical dwelling, simulated individual income, area weights
+    \item The level depends on tax assumptions (2024 share of residents 40--81\%); timing and geography do not
+    \item M4: only 5 treated zones and 3--7 post-opening semesters
+    \item Served zones are central, controls more peripheral: a centre--periphery divergence may confound
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusions}
+  \begin{itemize}\setlength{\itemsep}{9pt}
+    \item Affordability deteriorated sharply after 2022: \textbf{43\% of residents} live in NILs out of reach in 2024
+    \item The deterioration is citywide, \textbf{not concentrated around the new M4 stations}
+    \item Policy: affordability measures at city level, especially for one-income households
+    \item Next steps: longer post-opening period, contract rents, finer spatial data
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering\vfill
+  {\Huge\color{accent}Thank you}\par\vspace{12pt}
+  {\large Questions?}\vfill
+\end{frame}
+
+% =============================================================================
+\appendix
+\section{Backup}
+
+\begin{frame}{Backup -- Why a 500 m catchment?}
+  \begin{itemize}\setlength{\itemsep}{9pt}
+    \item Close to the median distance between consecutive M4 stations (469 m)
+    \item Usual walking catchment of an urban station
+    \item With 800 m fewer zones qualify as newly served and the minimum detectable effect doubles (18\% vs 9\%)
+    \item Results at 800 m and 1,000 m reported: same conclusions
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup -- Why exclude NILs with fewer than 500 residents?}
+  \begin{itemize}\setlength{\itemsep}{9pt}
+    \item Eight parks and non-residential NILs, 0.1\% of the population
+    \item Below 500 residents per-1,000 rates are mostly noise (e.g.\ $\pm$29\% from chance alone)
+    \item Not binding for the affordability panel: a threshold of 1,000 gives virtually the same results
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup -- Why a 28 m grid?}
+  \begin{itemize}\setlength{\itemsep}{9pt}
+    \item Fine relative to OMI zones and NILs: at least 250 points per NIL
+    \item Computationally tractable: $\approx$239,000 points inside the city
+    \item Reproduces official NIL areas: median error 0.0\%, 76 of 88 NILs within $\pm$1\%
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup -- Alternative tax assumptions}
+  \begin{itemize}\setlength{\itemsep}{9pt}
+    \item Scenarios: employee (baseline), pensioner, self-employed, no credits, calibrated to taxes actually paid
+    \item The calibrated scenario almost coincides with the baseline
+    \item Every scenario: stable until 2022, sharp rise in 2023--2024
+  \end{itemize}
+\end{frame}
+
+\end{document}
