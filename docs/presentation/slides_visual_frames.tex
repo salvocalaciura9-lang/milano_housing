@@ -1,0 +1,157 @@
+% =============================================================================
+% Visually revised frames (Data/methods + affordability results).
+% Standalone preview: compile this file with pdfLaTeX. To use in the group deck,
+% copy the PREAMBLE ADDITIONS into the deck's preamble and replace the five
+% frames with the ones between \begin{document} and \end{document}.
+% Figures expected in the same folder (or adjust paths):
+%   fig1_share_out_of_reach.png, fig2_map_affordability_2015_2024.png
+% =============================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\graphicspath{{figures/}{./}}  % preview only: figures in figures/ or next to this file
+
+% ------------------------- PREAMBLE ADDITIONS --------------------------------
+\usepackage{amsmath,amssymb,booktabs,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{accent}{HTML}{0948AA}   % blue, as in Fig. 1
+\definecolor{warm}{HTML}{C67536}     % orange, as in Fig. 1
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{5C6884}
+\definecolor{softblue}{HTML}{EAF0F9}
+\definecolor{softwarm}{HTML}{F8EEE5}
+\setbeamercolor{frametitle}{fg=accent}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{itemize item}{fg=accent}
+\setbeamertemplate{itemize item}{\raise1pt\hbox{\tiny\color{accent}$\blacktriangleright$}}
+% big number with a caption underneath (for key results)
+\newcommand{\bignum}[3]{% #1 colour, #2 number, #3 caption
+  \begin{minipage}[t]{\linewidth}\centering
+    {\fontsize{26}{28}\selectfont\bfseries\color{#1}#2}\\[3pt]
+    {\footnotesize\color{muted}#3}
+  \end{minipage}}
+% rounded card used for steps and scenarios
+\tikzset{card/.style={draw=none,fill=#1,rounded corners=6pt,
+  text width=3.9cm,minimum height=2.6cm,align=left,inner sep=7pt}}
+% one-line takeaway banner at the bottom of a slide
+\newcommand{\takeaway}[1]{\vfill
+  \begin{tikzpicture}\node[fill=softblue,rounded corners=4pt,inner sep=6pt,
+    text width=\dimexpr\linewidth-12pt\relax,align=left]
+    {\small\color{accent}\textbf{Takeaway:}\ \color{ink}#1};\end{tikzpicture}}
+% -----------------------------------------------------------------------------
+
+\begin{document}
+
+% ------------------------- From OMI zones to NILs ----------------------------
+\begin{frame}{From OMI zones to neighbourhoods}
+  \vspace{4pt}
+  \centering
+  \begin{tikzpicture}[node distance=0.55cm, >={Stealth[length=7pt]}]
+    \node[card=softblue] (a) {{\color{accent}\textbf{1. Overlay}}\\[3pt]
+      \small OMI zones and NILs do not nest: a grid of points every $\approx$28\,m gives area weights};
+    \node[card=softblue, right=of a] (b) {{\color{accent}\textbf{2. Aggregate}}\\[3pt]
+      \small NIL rent = area-weighted mean of the quoted zones};
+    \node[card=softblue, right=of b] (c) {{\color{accent}\textbf{3. Filter}}\\[3pt]
+      \small Kept only if quoted zones cover $\geq$80\% of the NIL};
+    \draw[->, thick, accent] (a) -- (b);
+    \draw[->, thick, accent] (b) -- (c);
+  \end{tikzpicture}
+
+  \vspace{18pt}
+  \begin{tikzpicture}
+    \node[fill=softwarm, rounded corners=5pt, inner sep=8pt, text width=12.4cm, align=center]
+      {\color{warm}\textbf{Sample:}\ \color{ink}\textbf{75 NILs} with a rent in every year 2015--2024
+       \;\textperiodcentered\; 750 NIL-years \;\textperiodcentered\; NILs with $<$500 residents excluded};
+  \end{tikzpicture}
+\end{frame}
+
+% ------------------------- The affordability index ---------------------------
+\begin{frame}{The affordability index}
+  \vspace{2pt}
+  \centering
+  \begin{tikzpicture}
+    \node[fill=softblue, rounded corners=6pt, inner sep=10pt] {%
+      $\displaystyle A_{it}=\frac{12\times 60\times R_{it}}{\tilde{Y}_{t}}$
+      \qquad
+      {\color{warm}\textbf{out of reach if} $A_{it}>0.40$}};
+  \end{tikzpicture}
+
+  \vspace{12pt}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{accent}Numerator}\\[2pt]
+      \small $R_{it}$: monthly OMI rent per m$^2$ in NIL $i$, for a standard \textbf{60\,m$^2$} dwelling
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{accent}Denominator}\\[2pt]
+      \small $\tilde{Y}_{t}$: simulated median \textbf{net} income of Milanese taxpayers
+      (IRPEF, surcharges, employee credits, bonuses)
+    \end{column}
+  \end{columns}
+
+  \takeaway{the same income in every NIL, so the index asks \emph{where could a median earner rent?},
+    not what current residents pay. Threshold: OECD housing cost overburden (40\%).}
+\end{frame}
+
+% ------------------------- How many are out of reach? -------------------------
+\begin{frame}{How many neighbourhoods are out of reach?}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{fig1_share_out_of_reach.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \bignum{accent}{21\% $\rightarrow$ 36\%}{NILs out of reach, 2015 $\rightarrow$ 2024 (16 $\rightarrow$ 27)}
+
+      \vspace{12pt}
+      \bignum{warm}{25\% $\rightarrow$ 43\%}{residents living in them}
+
+      \vspace{12pt}
+      {\footnotesize Stable until 2022, then a sharp rise:\\
+       rents \textbf{+45\%} vs net income \textbf{+24\%} (2015--2024)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------- Where are they? ------------------------------------
+\begin{frame}{Where are they?}
+  \centering
+  \includegraphics[width=0.86\linewidth]{fig2_map_affordability_2015_2024.png}
+
+  \vspace{2pt}
+  {\small
+  \textcolor{warm}{\textbf{Centre and first ring}} out of reach
+  \quad\textperiodcentered\quad red area \textbf{spreads outwards} by 2024
+  \quad\textperiodcentered\quad \textcolor{accent}{\textbf{periphery}} below 40\% but closer}
+\end{frame}
+
+% ------------------------- What can a median earner afford? -------------------
+\begin{frame}{What can a median earner afford?}
+  \vspace{4pt}
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm]
+    \node[card=softwarm] (a) {{\color{warm}\textbf{One earner, 60\,m$^2$}}\\[2pt]
+      {\footnotesize Budget EUR 719/month}\\[4pt]
+      {\Large\bfseries 48\,/\,75} {\footnotesize NILs}\\
+      {\footnotesize affordable (59 in 2015)}};
+    \node[card=softblue, right=of a] (b) {{\color{accent}\textbf{One earner, 40\,m$^2$}}\\[2pt]
+      {\footnotesize Budget EUR 719/month}\\[4pt]
+      {\Large\bfseries 71\,/\,75} {\footnotesize NILs}\\
+      {\footnotesize all but 4 central NILs}};
+    \node[card=softblue, right=of b] (c) {{\color{accent}\textbf{Two earners, 60\,m$^2$}}\\[2pt]
+      {\footnotesize Budget EUR 1,437/month}\\[4pt]
+      {\Large\bfseries 73\,/\,75} {\footnotesize NILs}\\
+      {\footnotesize all but Duomo and Brera}};
+  \end{tikzpicture}
+
+  \vspace{6pt}
+  {\footnotesize\color{muted} Maximum affordable rent in 2024: EUR 11.98, 17.97 and 23.95 per m$^2$}
+
+  \takeaway{the squeeze hits \textbf{one-income households looking for a family-size home}.}
+\end{frame}
+
+\end{document}
