@@ -10,6 +10,7 @@ Contenuto della cartella:
 | `significance_statement_DRAFT.txt` | bozza della Significance Statement richiesta dal template, da approvare |
 | `RESOCONTO_MODIFICHE.md` | resoconto delle modifiche e dei punti aperti (non fa parte del paper) |
 | `replication_paper.do` | do file unico di replica, da consegnare con il paper: rifà in ordine cronologico tutte le analisi del paper e dell'appendice (vedi sotto) |
+| `milano_housing_replication.zip` | pacchetto di replica autonomo (15,5 MB): il do file, solo i dati che legge (`data/raw`, `data/geo`), `code/aux_geo_to_stata.py` e un `README.txt` in inglese. Basta scompattarlo, fare `cd` nella cartella e lanciare il do file. Testato da una copia estratta |
 
 ## Do file di replica
 
