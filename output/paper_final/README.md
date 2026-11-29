@@ -21,7 +21,17 @@ Contenuto della cartella:
   - Il do file fissa l'ordine delle righe prima di ogni estrazione, quindi dà sempre gli stessi risultati. Per esempio il p principale è 0,142 contro 0,133 del paper, e l'IC esatto [−9,7%, +2,2%] non cambia.
   - Le conclusioni sono le stesse. La nota è anche nell'intestazione del do file.
 
-- Va impostato solo `global ROOT` all'inizio del file.
+- **Come lo usa chi riceve il paper:**
+  1. Scarica la repository: da GitHub con Code > Download ZIP e poi la scompatta, oppure con `git clone`. Dentro c'è tutto: dati, codice e do file.
+  2. In Stata va nella cartella e lancia il file:
+     ```
+     cd "<cartella della repository>"
+     do "output/paper_final/replication_paper.do"
+     ```
+  - Non deve modificare nulla: `global ROOT` è vuota e il file trova da solo la cartella del progetto, partendo dalla directory di lavoro di Stata o dalle due cartelle sopra. In alternativa si può scrivere il percorso in `global ROOT`.
+  - Il CSV di DS27 supera il limite di GitHub, quindi nella repository c'è solo lo zip. Il do file lo estrae in `output/replication/work/`.
+  - Testato su una copia pulita della repository: girano tutti i passi e le stime puntuali coincidono.
+- La repository è privata. Chi deve replicare l'analisi deve avere accesso alla repository (come collaboratore, oppure con la repository resa pubblica) o ricevere lo ZIP della repository insieme al paper.
 - Legge `data/raw` e `data/geo` senza modificarli. Scrive tutto in `output/replication/` (`work/`, `tables/`, `figures/`, `replication.log`), quindi non tocca i file della pipeline originale.
 - `tables/paper_numbers.csv` elenca ogni numero citato nel testo con il passo del do file che lo produce.
 - Requisiti: Stata 16 o successivo e i pacchetti SSC `geoinpoly`, `spmap` e `sdid` (installati se mancano). Con tutte le permutazioni impiega circa 20-25 minuti. Con `global QUICK 1` gira in circa 4 minuti, ma p-value e intervalli cambiano un po'.

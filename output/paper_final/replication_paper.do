@@ -29,9 +29,13 @@
 *  file produces.
 *
 *  HOW TO RUN
-*   1. Set the global ROOT below to the project folder (the folder that
-*      contains data/ and code/).
-*   2. do "output/paper_final/replication_paper.do"
+*   1. Download the repository (GitHub: Code > Download ZIP, then unzip; or
+*      git clone). Everything needed is inside: data/, code/ and this file.
+*   2. In Stata, move to the repository folder and run the file:
+*        cd "<path of the repository>"
+*        do "output/paper_final/replication_paper.do"
+*      ROOT is then detected automatically (see 0.1); alternatively write the
+*      path in global ROOT below.
 *   Requirements: Stata 16 or later (frames); SSC packages geoinpoly, spmap
 *   and sdid (installed below if missing). Tested with StataNow 19.5 SE and
 *   sdid 2.0.6. Running time with the full number of permutations: about
@@ -88,8 +92,39 @@ set linesize 160
 *------------------------------------------------------------------------------*
 * 0. SETUP
 *------------------------------------------------------------------------------*
-* --- 0.1 Paths (change only ROOT) ---
-global ROOT "C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing"
+* --- 0.1 Paths ---
+* ROOT is the local copy of the project repository (the folder that contains
+* data/ and code/). Left empty, it is found automatically: the file looks for
+* data/raw in the current working directory and in the two folders above it,
+* so it works when Stata's working directory is the repository folder or
+* output/paper_final. Otherwise write the path here, e.g.
+*   global ROOT "C:/Users/you/Downloads/milano_housing"
+global ROOT ""
+
+if `"$ROOT"' == "" {
+    local start `"`c(pwd)'"'
+    foreach cand in "." ".." "../.." {
+        if `"$ROOT"' == "" {
+            capture confirm file "`cand'/data/raw/ds205_dati_quartieri_2011_2024_.csv"
+            if !_rc {
+                quietly cd "`cand'"
+                global ROOT = subinstr(c(pwd), "\", "/", .)
+            }
+        }
+    }
+    quietly cd `"`start'"'
+    if `"$ROOT"' == "" {
+        di as err "Project folder not found from the working directory `start'."
+        di as err "Run  cd <path of the repository>  first, or set global ROOT above."
+        exit 601
+    }
+}
+capture confirm file "$ROOT/data/raw/ds205_dati_quartieri_2011_2024_.csv"
+if _rc {
+    di as err "ROOT = $ROOT does not contain data/raw: check the path."
+    exit 601
+}
+di as txt "Project folder (ROOT): $ROOT"
 
 global CODE "$ROOT/code"                 // only for code/aux_geo_to_stata.py
 global RAW  "$ROOT/data/raw"             // original CSV files
@@ -422,15 +457,19 @@ save "$WORK/ds205_nil_year.dta", replace
 *     DS141 + DS1943: births by NIL (2003-2020, 2021-2024)
 *------------------------------------------------------------------------------*
 di as txt _n "{hline 78}" _n "A4 - RESIDENT COMPOSITION (DS27, DS1440, BIRTHS)" _n "{hline 78}"
-* the DS27 CSV (157 MB) is above the GitHub limit: extract it from the zip if needed
-capture confirm file "$RAW/ds27_pop_sto_quartiere.csv"
+* the DS27 CSV (157 MB) is above the GitHub limit, so the repository has only
+* the zip: if the CSV is not in data/raw, extract it into work/ (data/raw is
+* left untouched)
+global DS27 "$RAW/ds27_pop_sto_quartiere.csv"
+capture confirm file "$DS27"
 if _rc {
     local here `"`c(pwd)'"'
-    quietly cd "$RAW"
-    unzipfile "ds27_pop_sto_quartiere.zip", replace
+    quietly cd "$WORK"
+    unzipfile "$RAW/ds27_pop_sto_quartiere.zip", replace
     quietly cd `"`here'"'
+    global DS27 "$WORK/ds27_pop_sto_quartiere.csv"
 }
-import delimited using "$RAW/ds27_pop_sto_quartiere.csv", clear delimiter(";") ///
+import delimited using "$DS27", clear delimiter(";") ///
     varnames(1) encoding("utf-8")
 rename nil nilname
 rename (anno idnil residenti) (year nil n)
@@ -488,7 +527,7 @@ duplicates drop
 gen str80 key = ustrupper(ustrtrim(name))
 tempfile k205
 save `k205'
-import delimited using "$RAW/ds27_pop_sto_quartiere.csv", clear delimiter(";") varnames(1) ///
+import delimited using "$DS27", clear delimiter(";") varnames(1) ///
     encoding("utf-8") colrange(2:3)
 duplicates drop
 rename (idnil nil) (nilcode nilname)
