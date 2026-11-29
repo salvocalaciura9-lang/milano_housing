@@ -1,0 +1,58 @@
+% Slides 5--7 (Data and measures), revised: facts checked against the final
+% paper (output/paper_final/main.tex, main b6057cc); less text for a 2-minute talk.
+% Replace ONLY the original three frames in the group deck.
+% Requires \usepackage{amsmath,amssymb,tabularx,booktabs,array}.
+
+% ------------------------- SLIDE 5 -------------------------
+\begin{frame}{Data}
+\vspace{0.2cm}
+{\fontsize{10}{12.5}\selectfont
+\renewcommand{\arraystretch}{1.3}%
+\setlength{\tabcolsep}{5pt}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+\textbf{Source} & \textbf{Used for} & \textbf{Coverage}\\
+\midrule
+OMI, Agenzia delle Entrate & Rent quotations (EUR/m$^2$ per month) & OMI zones, 2014S2--2026S1\\
+Comune di Milano, DS531, DS312 & Taxpayers by income class; taxes paid & Citywide, 2015--2024\\
+Comune di Milano, DS205 & Residents (weights) & NILs, yearly\\
+Comune di Milano, DS535 & M4 and other metro stations & Coordinates\\
+\bottomrule
+\end{tabularx}
+}
+\vspace{0.4cm}
+{\small\begin{itemize}\setlength{\itemsep}{0.12cm}
+  \item OMI values are \emph{reference quotations}, not contract rents: we use the interval midpoint.
+  \item Affordability is measured for \textbf{NILs}; the M4 analysis uses \textbf{OMI zones}.
+\end{itemize}}
+\end{frame}
+
+% ------------------------- SLIDE 6 -------------------------
+\begin{frame}{From OMI zones to neighbourhoods}
+\vspace{0.4cm}
+{\large
+\begin{itemize}\setlength{\itemsep}{0.55cm}
+  \item OMI zones and NILs do not coincide: \textbf{area weights} from a $\approx$28\,m grid.
+  \item NIL rent = area-weighted mean of quoted zones, kept if they cover \textbf{$\geq$80\%} of the NIL.
+  \item Sample: \textbf{75 NILs}, 2015--2024 (750 NIL-years).
+\end{itemize}
+}
+\end{frame}
+
+% ------------------------- SLIDE 7 -------------------------
+\begin{frame}{The affordability index}
+\vspace{0.3cm}
+\begin{center}
+{\LARGE $\displaystyle A_{it}=\frac{12\times 60\times R_{it}}{\tilde{Y}_{t}}
+\qquad\text{out of reach if } A_{it}>0.40$}
+\end{center}
+\vspace{0.45cm}
+{\small
+\begin{itemize}\setlength{\itemsep}{0.16cm}
+  \item $R_{it}$: monthly OMI rent per m$^2$ in NIL $i$; standard 60\,m$^2$ dwelling.
+  \item $\tilde{Y}_{t}$: simulated median \textbf{net} income of Milanese taxpayers, the same in every NIL.
+  \item Reads as: \emph{where could a median earner rent?} --- not the burden of current residents.
+  \item Threshold: OECD housing cost overburden (40\% of income).
+\end{itemize}
+}
+\end{frame}

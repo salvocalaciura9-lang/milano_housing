@@ -1,0 +1,23 @@
+SPEAKER NOTES (about 2 minutes, ~270 words)
+
+Slide 5 - Data (~40 s)
+We combine four public sources. Rents come from the OMI quotations of the Revenue Agency,
+by OMI zone and semester. Income comes from the City of Milan: the distribution of taxpayers
+across income classes and the taxes they paid. Population by neighbourhood gives us the
+weights, and the station data locate the M4. Two points: OMI values are reference
+quotations, not contract rents, so we use the midpoint of the range; and affordability is
+measured for Milan's neighbourhoods, the NILs, while the M4 analysis uses OMI zones.
+
+Slide 6 - From OMI zones to neighbourhoods (~30 s)
+OMI zones and NILs have different boundaries. We lay a grid of points about 28 metres apart
+over the city and use the share of each NIL falling in each zone as a weight. A NIL's rent is
+the weighted average of the quoted zones, and we keep it only if those zones cover at least
+80 percent of the NIL. This gives a balanced panel of 75 NILs from 2015 to 2024.
+
+Slide 7 - The affordability index (~50 s)
+The index is the annual rent of a standard 60-square-metre flat divided by the median net
+income of Milanese taxpayers. We simulate net income from the income classes using the tax
+rules of each year. The income is the same in every NIL, so the index answers one question:
+where could a person on the median income afford to rent? It is not the actual burden of
+current residents. Following the OECD, a NIL is out of reach when this rent exceeds 40
+percent of income.

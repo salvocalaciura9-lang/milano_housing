@@ -1,0 +1,19 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{array,tabularx,booktabs}
+\definecolor{originalBlue}{RGB}{12,74,171}
+\setbeamercolor{frametitle}{fg=originalBlue}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamercolor{itemize item}{fg=originalBlue}
+\setbeamertemplate{itemize item}{\raise1pt\hbox{\tiny\color{originalBlue}$\blacktriangleright$}}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\leavevmode\hbox to \paperwidth{\hfil\color{black!58}\scriptsize Milan for whom?\quad\insertframenumber/21\hspace{0.25cm}}\vskip0.22cm}
+\setbeamersize{text margin left=0.82cm,text margin right=0.82cm}
+\setlength{\parskip}{0pt}
+\begin{document}
+\setcounter{framenumber}{4}
+\input{data_frames_for_merge}
+\end{document}
