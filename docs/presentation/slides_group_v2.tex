@@ -38,7 +38,7 @@
 \setlength{\leftmargini}{1.2em}
 
 % ---- NEW: blue bottom banner ------------------------------------------------
-% left: slide number | centre: current section | right: Bocconi logo.
+% left: Bocconi logo + slide number | centre: current section.
 % Logos made by code/aux_logo_bocconi.py from the emblem and the "Bocconi"
 % wordmark in figures/src_logo/ (recoloured to the accent blue):
 %   figures/bocconi_logo_blue.png      -> title slide, top-left corner
@@ -55,11 +55,19 @@
       {\includegraphics[height=1.1cm]{bocconi_logo_blue.png}};
   \end{tikzpicture}}}
 \setbeamercolor{footlinebar}{bg=accent,fg=white}
+% Layout: two independent layers of the same width as the slide, so nothing
+% moves when the section title changes length.
+%  - left layer: logo at a fixed 0.9 cm from the left edge, slide number right after it
+%  - centre layer: section title, always centred on the slide (max 50% of the width)
+\newcommand{\footleftmargin}{0.9cm}  % space between left border and logo
+\newcommand{\footgap}{0.3cm}         % space between logo and slide number
 \setbeamertemplate{footline}{%
   \begin{beamercolorbox}[wd=\paperwidth,ht=0.4cm,dp=0.4cm]{footlinebar}%
-    \parbox[c][0.8cm][c]{0.2\paperwidth}{\hspace{0.45cm}\scriptsize\insertframenumber/\inserttotalframenumber}%
-    \parbox[c][0.8cm][c]{0.6\paperwidth}{\centering\scriptsize\bfseries\insertsectionhead}%
-    \parbox[c][0.8cm][c]{0.2\paperwidth}{\raggedleft\footlogo\hspace{0.35cm}}%
+    \rlap{\parbox[c][0.8cm][c]{0.25\paperwidth}{%
+      \hspace*{\footleftmargin}$\vcenter{\hbox{\footlogo}}$\hspace{\footgap}%
+      $\vcenter{\hbox{\scriptsize\insertframenumber/\inserttotalframenumber}}$}}%
+    \parbox[c][0.8cm][c]{\paperwidth}{\centering
+      \parbox{0.5\paperwidth}{\centering\scriptsize\bfseries\insertsectionhead}}%
   \end{beamercolorbox}}
 
 % ---- NEW: agenda style (numbered sections, current one highlighted) ---------
