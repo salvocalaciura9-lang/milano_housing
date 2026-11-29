@@ -6,7 +6,9 @@ neighbourhoods and The affordability index with those in data_frames_for_merge.t
 Preamble must contain \usepackage{amsmath,amssymb,tabularx,booktabs,array}.
 
 Changes from the previous version:
-- DS312 is a Comune di Milano dataset (tax totals), not MEF; MEF files are not used in 2015-2024.
-- Denominator written as \tilde{Y}_t, exactly as in the paper (Eq. income and index).
-- Threshold moved next to the formula; shorter bullets for a 2-minute talk.
+- Slide 5: DS312 is a Comune di Milano dataset (tax totals), not MEF; shorter rows;
+  table layout as in the group's version.
+- Slide 6: first two bullets as in the group's version; shorter 'Sample' bullet.
+- Slide 7: formula with the threshold on top; denominator written as \tilde{Y}_t,
+  exactly as in the paper; three bullets.
 - Speaker notes in speaker_notes.txt.
