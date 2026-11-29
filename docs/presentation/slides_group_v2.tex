@@ -233,9 +233,6 @@ Comune di Milano, DS535 & M4 and other metro stations & Station coordinates\\
 
 \begin{frame}{How many neighbourhoods are out of reach?}
   \begin{columns}[T]
-    \begin{column}{0.58\textwidth}
-      \includegraphics[width=\linewidth]{fig1_share_out_of_reach.png}
-    \end{column}
     \begin{column}{0.40\textwidth}
       \begin{itemize}\setlength{\itemsep}{8pt}\small
         \item 2015: 16 of 75 NILs (21\%), 25\% of residents
@@ -244,20 +241,23 @@ Comune di Milano, DS535 & M4 and other metro stations & Station coordinates\\
         \item Rents +45\% vs net income +24\% (2015--2024); after 2022 rents +31\%, income +9\%
       \end{itemize}
     \end{column}
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{fig1_share_out_of_reach.png}
+    \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}{Where are they?}
   \begin{columns}[T]
-    \begin{column}{0.68\textwidth}
-      \includegraphics[width=\linewidth]{fig2_map_affordability_2015_2024.png}
-    \end{column}
     \begin{column}{0.30\textwidth}
       \begin{itemize}\setlength{\itemsep}{8pt}\small
         \item Out of reach: the centre and its first ring
         \item The red area spreads outwards from 2015 to 2024
         \item Periphery still below 40\%, but closer to the threshold
       \end{itemize}
+    \end{column}
+    \begin{column}{0.68\textwidth}
+      \includegraphics[width=\linewidth]{fig2_map_affordability_2015_2024.png}
     \end{column}
   \end{columns}
 \end{frame}
@@ -291,10 +291,6 @@ Comune di Milano, DS535 & M4 and other metro stations & Station coordinates\\
 
 \begin{frame}{RQ3 -- The M4: which areas are treated?}
 \begin{columns}[T,onlytextwidth]
-  \begin{column}{0.63\textwidth}
-    \vspace{-0.10cm}
-    \includegraphics[width=\linewidth,height=5.40cm,keepaspectratio]{m4_map_omi_zones.png}
-  \end{column}
   \begin{column}{0.35\textwidth}
     \vspace{0.10cm}
     \begin{itemize}\setlength{\itemsep}{0.25cm}
@@ -302,6 +298,10 @@ Comune di Milano, DS535 & M4 and other metro stations & Station coordinates\\
       \item Treated: \key{at least 20\%} of a zone newly within \key{500 m} of the M4, but not another metro line.
       \item \key{5 treated OMI zones}: D12 (2023S1); B13, B20, B21, D24 (2025S1).
     \end{itemize}
+  \end{column}
+  \begin{column}{0.63\textwidth}
+    \vspace{-0.10cm}
+    \includegraphics[width=\linewidth,height=5.40cm,keepaspectratio]{m4_map_omi_zones.png}
   \end{column}
 \end{columns}
 \end{frame}
@@ -320,15 +320,15 @@ Comune di Milano, DS535 & M4 and other metro stations & Station coordinates\\
 
 \begin{frame}{M4 -- Results}
   \begin{columns}[T]
-    \begin{column}{0.58\textwidth}
-      \includegraphics[width=\linewidth]{fig3_m4_event_study_rent.png}
-    \end{column}
     \begin{column}{0.40\textwidth}
       \begin{itemize}\setlength{\itemsep}{8pt}\small
         \item Rents in served zones grew \textbf{4.6\% less} than in controls ($p=0.13$): no increase
         \item 95\% interval $[-9.7\%,\,+2.2\%]$: increases above $\approx$2\% ruled out
         \item Relative decline started \emph{before} opening: not a causal fall in rents
       \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{fig3_m4_event_study_rent.png}
     \end{column}
   \end{columns}
 \end{frame}
