@@ -14,6 +14,20 @@
 *  reproducible here (fixed seed and fixed row order before every draw, see
 *  C0), so running this file always gives the same p-values and intervals.
 *
+*  NOTE ON PERMUTATION-BASED NUMBERS
+*  All point estimates (affordability index, ATTs, TWFE, classic DiD, SDID
+*  and its bootstrap/placebo inference) are identical to the paper. The
+*  numbers obtained by random permutation of station opening dates (C2-C7:
+*  permutation p-values, exact CI by inversion, sup-t critical value, MDE,
+*  leave-one-out range) are Monte Carlo quantities. In the project modules
+*  Stata broke sort ties with c(sortseed), which depends on every sort run
+*  earlier in the session, so the draws behind the paper cannot be repeated
+*  exactly. This file fixes the row order before each draw: it reproduces
+*  the paper's numbers up to Monte Carlo error (e.g. main p = 0.142 here vs
+*  0.133 in the paper; the exact CI [-9.7%, +2.2%] is unchanged) and every
+*  conclusion is the same. tables/paper_numbers.csv lists the values this
+*  file produces.
+*
 *  HOW TO RUN
 *   1. Set the global ROOT below to the project folder (the folder that
 *      contains data/ and code/).
@@ -21,8 +35,8 @@
 *   Requirements: Stata 16 or later (frames); SSC packages geoinpoly, spmap
 *   and sdid (installed below if missing). Tested with StataNow 19.5 SE and
 *   sdid 2.0.6. Running time with the full number of permutations: about
-*   1-2 hours (set QUICK = 1 below for a fast check with fewer permutations;
-*   p-values and intervals then differ slightly from the paper).
+*   20-25 minutes (set QUICK = 1 below for a 4-minute check with fewer
+*   permutations; p-values and intervals then differ slightly).
 *
 *  INPUTS (never modified)
 *   data/raw  Comune di Milano open data and OMI quotations (CSV)

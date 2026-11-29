@@ -13,12 +13,18 @@ Contenuto della cartella:
 
 ## Do file di replica
 
-`replication_paper.do` riunisce le parti dei moduli in `code/` che servono al paper (02, 03, 03b, 03c, 05, 07b, 10a, 18, 18b, 20, 19, 19b, 19e, 19g, 19h, `netinc_program.do`, `m4_programs.do`), con commenti in inglese su cosa fa ogni comando. Il codice delle stime e l'ordine delle estrazioni casuali sono gli stessi dei moduli, quindi i risultati coincidono con quelli del paper.
+`replication_paper.do` riunisce le parti dei moduli in `code/` che servono al paper (02, 03, 03b, 03c, 05, 07b, 10a, 18, 18b, 20, 19, 19b, 19e, 19g, 19h, `netinc_program.do`, `m4_programs.do`), con commenti in inglese su cosa fa ogni comando. Il codice delle stime è lo stesso dei moduli.
+
+- Tutte le stime puntuali coincidono con il paper: affordability, ATT, TWFE, DiD classico, SDID con la sua inferenza.
+- I numeri ottenuti per permutazione delle date di apertura possono differire di poco dal paper, per errore Monte Carlo: p-value di permutazione, IC esatto, valore critico sup-t, MDE, intervallo del leave-one-out.
+  - Nei moduli originali l'ordine dei pareggi nei `sort` dipendeva da `c(sortseed)`, cioè da tutto ciò che era stato eseguito prima nella sessione. Le estrazioni del paper quindi non si possono ripetere identiche.
+  - Il do file fissa l'ordine delle righe prima di ogni estrazione, quindi dà sempre gli stessi risultati. Per esempio il p principale è 0,142 contro 0,133 del paper, e l'IC esatto [−9,7%, +2,2%] non cambia.
+  - Le conclusioni sono le stesse. La nota è anche nell'intestazione del do file.
 
 - Va impostato solo `global ROOT` all'inizio del file.
 - Legge `data/raw` e `data/geo` senza modificarli. Scrive tutto in `output/replication/` (`work/`, `tables/`, `figures/`, `replication.log`), quindi non tocca i file della pipeline originale.
 - `tables/paper_numbers.csv` elenca ogni numero citato nel testo con il passo del do file che lo produce.
-- Requisiti: Stata 16 o successivo e i pacchetti SSC `geoinpoly`, `spmap` e `sdid` (installati se mancano). Con tutte le permutazioni impiega circa un'ora. Con `global QUICK 1` gira in pochi minuti, ma p-value e intervalli cambiano un po'.
+- Requisiti: Stata 16 o successivo e i pacchetti SSC `geoinpoly`, `spmap` e `sdid` (installati se mancano). Con tutte le permutazioni impiega circa 20-25 minuti. Con `global QUICK 1` gira in circa 4 minuti, ma p-value e intervalli cambiano un po'.
 
 ## Come compilare su Overleaf
 
