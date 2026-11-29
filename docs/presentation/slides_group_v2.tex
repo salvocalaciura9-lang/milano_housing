@@ -263,27 +263,27 @@ Comune di Milano, DS535 & M4 and other metro stations & Station coordinates\\
 \end{frame}
 
 \begin{frame}{What can a median earner afford?}
-  \vspace{4pt}
-  \centering
-  \begin{tikzpicture}[node distance=0.45cm]
-    \node[card=softwarm] (a) {{\color{warm}\textbf{One earner, 60\,m$^2$}}\\[2pt]
-      {\footnotesize Budget EUR 719/month}\\[4pt]
-      {\Large\bfseries 48\,/\,75} {\footnotesize NILs}\\
-      {\footnotesize affordable (59 in 2015)}};
-    \node[card=softblue, right=of a] (b) {{\color{accent}\textbf{One earner, 40\,m$^2$}}\\[2pt]
-      {\footnotesize Budget EUR 719/month}\\[4pt]
-      {\Large\bfseries 71\,/\,75} {\footnotesize NILs}\\
-      {\footnotesize all but 4 central NILs}};
-    \node[card=softblue, right=of b] (c) {{\color{accent}\textbf{Two earners, 60\,m$^2$}}\\[2pt]
-      {\footnotesize Budget EUR 1,437/month}\\[4pt]
-      {\Large\bfseries 73\,/\,75} {\footnotesize NILs}\\
-      {\footnotesize all but Duomo and Brera}};
-  \end{tikzpicture}
-
-  \vspace{6pt}
-  {\footnotesize\color{muted} Maximum affordable rent in 2024: EUR 11.98, 17.97 and 23.95 per m$^2$}
-
-  \takeaway{the squeeze hits \textbf{one-income households looking for a family-size home}.}
+\vspace{0.13cm}
+{\fontsize{9}{11}\selectfont
+\renewcommand{\arraystretch}{1.19}%
+\setlength{\tabcolsep}{4pt}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\centering\arraybackslash}p{0.13\textwidth}>{\centering\arraybackslash}p{0.13\textwidth}>{\centering\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Scenario} & \textbf{Budget} (EUR/month) & \textbf{Max rent} (EUR/m$^2$) & \textbf{Affordable NILs} (of 75) & \textbf{Out of reach in 2024}\\
+\midrule
+One earner, 60\,m$^2$ (A60, main) & 579 $\rightarrow$ 719 & 9.65 $\rightarrow$ 11.98 & 59 $\rightarrow$ \textbf{48} & 27 NILs: centre and first ring\\
+\addlinespace[3pt]
+One earner, 40\,m$^2$ (A40) & 579 $\rightarrow$ 719 & 14.47 $\rightarrow$ 17.97 & 71 $\rightarrow$ 71 & Duomo, Brera, Guastalla, Porta Garibaldi\\
+\addlinespace[3pt]
+Two earners, 60\,m$^2$ (A60d) & 1,158 $\rightarrow$ 1,437 & 19.30 $\rightarrow$ 23.95 & 74 $\rightarrow$ 73 & Duomo, Brera\\
+\bottomrule
+\end{tabularx}
+}
+\vspace{0.27cm}
+{\small\begin{itemize}\setlength{\itemsep}{0.09cm}
+  \item Values are 2015 $\rightarrow$ 2024. Budget = 40\% of one (or two) median net incomes; max rent = budget / dwelling size.
+  \item The squeeze hits \textbf{one-income households looking for a family-size home}: only A60 worsens.
+\end{itemize}}
 \end{frame}
 
 % =============================================================================
