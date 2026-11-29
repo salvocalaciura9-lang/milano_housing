@@ -39,9 +39,18 @@
 
 % ---- NEW: blue bottom banner ------------------------------------------------
 % left: slide number | centre: current section | right: Bocconi logo.
-% Put the logo file (ideally the WHITE version, it sits on blue) next to this
-% file as bocconi_logo.png; if the file is missing the slides still compile.
-\newcommand{\footlogo}{\IfFileExists{bocconi_logo.png}{\includegraphics[height=0.5cm]{bocconi_logo.png}}{}}
+% Logos made by code/aux_logo_bocconi.py from the Universita' Bocconi coat of
+% arms (Wikimedia Commons, CC BY-SA 4.0, recoloured + wordmark added):
+%   figures/bocconi_logo_white.png -> footer (white on blue)
+%   figures/bocconi_logo_blue.png  -> title slide, top-left corner
+% If a file is missing the slides still compile, just without that logo.
+\newcommand{\iflogo}[2]{\IfFileExists{figures/#1}{#2}{\IfFileExists{#1}{#2}{}}}
+\newcommand{\footlogo}{\iflogo{bocconi_logo_white.png}{\includegraphics[height=0.5cm]{bocconi_logo_white.png}}}
+\newcommand{\titlelogo}{\iflogo{bocconi_logo_blue.png}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,inner sep=0pt] at ([xshift=0.6cm,yshift=-0.5cm]current page.north west)
+      {\includegraphics[height=1.1cm]{bocconi_logo_blue.png}};
+  \end{tikzpicture}}}
 \setbeamercolor{footlinebar}{bg=accent,fg=white}
 \setbeamertemplate{footline}{%
   \begin{beamercolorbox}[wd=\paperwidth,ht=0.4cm,dp=0.4cm]{footlinebar}%
@@ -91,6 +100,7 @@
 \begin{document}
 
 \begin{frame}[plain]
+  \titlelogo   % blue logo, top-left corner
   \titlepage
 \end{frame}
 
