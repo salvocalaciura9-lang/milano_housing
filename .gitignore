@@ -1,8 +1,6 @@
 # CSV oltre il limite di 100 MB di GitHub: nel repository ci sono gli .zip (vedi README)
 data/raw/ds27_pop_sto_quartiere.csv
 data/raw/ds1441_popolazione_famiglie_tipologia_quartiere.csv
-# copia estratta dal do file di replica quando il CSV non è in data/raw
-output/replication/work/ds27_pop_sto_quartiere.csv
 
 # File di sistema e temporanei
 .Rhistory

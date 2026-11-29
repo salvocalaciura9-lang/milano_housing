@@ -2,10 +2,10 @@
       name:  repl
        log:  C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/replication.log
   log type:  text
- opened on:  29 Nov 2026, 13:18:53
+ opened on:  29 Nov 2026, 15:48:40
 
 . di as txt "Start: `c(current_date)' `c(current_time)' - Stata `c(stata_version)'"
-Start: 29 Nov 2026 13:18:53 - Stata 19.5
+Start: 29 Nov 2026 15:48:40 - Stata 19.5
 
 . 
 . * --- 0.4 General helper programs ---
@@ -228,7 +228,7 @@ loc_max: all characters numeric; replaced as double
 (0 real changes made)
 (0 real changes made)
 (0 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000002.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000002.tmp saved as .dta format
   added semester 2026S1 from omi_agenzia_2026s1_valori.csv
 
 . gen byte sem = real(substr(ustrtrim(periodo), 1, 1))
@@ -311,13 +311,11 @@ A2 - POPULATION REGISTRY (DS205)
 
 . getvar fam1,    pattern("unipersonali")
 
-. getvar emig,    pattern("(^| )emigrati( |$)")
-
 . getvar pop65,   pattern("65 ?e ?\+|(^|[^0-9])65e")
 
-. keep year name nil pop foreign fam fam1 emig pop65
+. keep year name nil pop foreign fam fam1 pop65
 
-. tonum year nil pop foreign fam fam1 emig pop65
+. tonum year nil pop foreign fam fam1 pop65
 
 . replace name = ustrtrim(name)
 (0 real changes made)
@@ -328,16 +326,7 @@ A2 - POPULATION REGISTRY (DS205)
 
 . isid nil year
 
-. xtset nil year
-
-Panel variable: nil (strongly balanced)
- Time variable: year, 2011 to 2024
-         Delta: 1 unit
-
-. gen double pop_lag    = L.pop                                     // residents in t-1
-(88 missing values generated)
-
-. gen double sh_a65     = pop65/pop   if pop > 0 & !missing(pop)    // share aged 65+
+. gen double sh_a65    = pop65/pop   if pop > 0 & !missing(pop)    // share aged 65+
 (6 missing values generated)
 
 . gen double sh_foreign = foreign/pop if pop > 0 & !missing(pop)    // share of foreign citizens
@@ -353,414 +342,26 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 
 . 
 . *------------------------------------------------------------------------------*
-. * A3. REGISTERED DEPARTURES BY REASON (outcome of the out-migration analysis)
-. *     Departures (cancellazioni) 2004-2019 (DS1600) and 2020-2024 (DS1956);
-. *     arrivals (iscrizioni) DS1596 and DS1954. The files only report the NIL
-. *     name: the code is recovered from the DS205 names. Outcome:
-. *       r_ac = 1000 x departures to other Italian municipalities / residents t-1
-. *     (moves abroad and administrative removals are excluded).
-. *------------------------------------------------------------------------------*
-. di as txt _n "{hline 78}" _n "A3 - DEPARTURES BY REASON" _n "{hline 78}"
-
-------------------------------------------------------------------------------
-A3 - DEPARTURES BY REASON
-------------------------------------------------------------------------------
-
-. * name key: lower case, letters and digits only
-. capture program drop namekey
-
-. program define namekey
-  1.     args src dst
-  2.     gen `dst' = ustrlower(ustrtrim(`src'))
-  3.     replace `dst' = ustrregexra(`dst', "[^a-z0-9]", "")
-  4. end
-
-. use "$WORK/ds205_nil_year.dta", clear
-
-. keep nil name
-
-. namekey name k
-(770 real changes made)
-
-. keep nil k
-
-. duplicates drop
-
-Duplicates in terms of all variables
-
-(1,144 observations deleted)
-
-. duplicates drop k, force
-
-Duplicates in terms of k
-
-(0 observations are duplicates)
-
-. tempfile names
-
-. save `names'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000003.tmp saved as .dta format
-
-. 
-. local fc1 "$RAW/ds1600-popolazione-cancellazioni-evento-quartiere.csv"
-
-. local fc2 "$RAW/ds1956_popolazione_cancellazioni_evento_quartiere.csv"
-
-. local first 1
-
-. tempfile acc
-
-. foreach f in fc1 fc2 {
-  2.     import delimited using "``f''", delimiters(";") varnames(1) stringcols(_all) ///
->         encoding("utf-8") clear
-  3.     rename (*) (anno quartiere motivo genere cittadinanza n)
-  4.     destring anno n, replace
-  5.     if !`first' append using `acc'
-  6.     save `acc', replace
-  7.     local first 0
-  8. }
-(6 vars, 13,586 obs)
-anno: all characters numeric; replaced as int
-n: all characters numeric; replaced as int
-(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000004.tmp not found)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000004.tmp saved as .dta format
-(6 vars, 4,313 obs)
-anno: all characters numeric; replaced as int
-n: all characters numeric; replaced as int
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000004.tmp saved as .dta format
-
-. use `acc', clear
-
-. * reason of departure: other Italian municipality / abroad / other (removals)
-. gen str4 m = ""
-(17,899 missing values generated)
-
-. replace m = "ac"  if ustrregexm(ustrlower(motivo), "altro comune")
-(6,999 real changes made)
-
-. replace m = "es"  if ustrregexm(ustrlower(motivo), "estero")
-(5,493 real changes made)
-
-. replace m = "alt" if ustrlower(ustrtrim(motivo)) == "altro"
-(5,407 real changes made)
-
-. assert m != ""
-
-. namekey quartiere k
-(11,360 real changes made)
-
-. merge m:1 k using `names', keep(match) nogen     // rows without a NIL (N.D.) are dropped
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                            17,896  
-    -----------------------------------------
-
-. * departures to other municipalities (0 if a NIL-year has only other reasons)
-. gen double n_ac = n*(m == "ac")
-
-. collapse (sum) canc_ac = n_ac, by(nil anno)
-
-. rename anno year
-
-. tempfile canc
-
-. save `canc'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000005.tmp saved as .dta format
-
-. use "$WORK/ds205_nil_year.dta", clear
-
-. merge 1:1 nil year using `canc', keep(master match) nogen
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                            18
-        from master                        18  
-        from using                          0  
-
-    Matched                             1,214  
-    -----------------------------------------
-
-. xtset nil year
-
-Panel variable: nil (strongly balanced)
- Time variable: year, 2011 to 2024
-         Delta: 1 unit
-
-. gen double r_ac = 1000*canc_ac/L.pop if L.pop > 0 & !missing(L.pop, canc_ac)
-(105 missing values generated)
-
-. label variable r_ac "Departures to other Italian municipalities per 1,000 residents t-1"
-
-. sort nil year
-
-. save "$WORK/ds205_nil_year.dta", replace
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/ds205_nil_year.dta saved
-
-. 
-. *------------------------------------------------------------------------------*
-. * A4. RESIDENT COMPOSITION BY NIL (used to match NILs in the M4 analysis)
-. *     DS27: residents by NIL, age, citizenship (1999-2025)
-. *     DS1440: households by NIL, age of the head and size
-. *     DS141 + DS1943: births by NIL (2003-2020, 2021-2024)
-. *------------------------------------------------------------------------------*
-. di as txt _n "{hline 78}" _n "A4 - RESIDENT COMPOSITION (DS27, DS1440, BIRTHS)" _n "{hline 78}"
-
-------------------------------------------------------------------------------
-A4 - RESIDENT COMPOSITION (DS27, DS1440, BIRTHS)
-------------------------------------------------------------------------------
-
-. * the DS27 CSV (157 MB) is above the GitHub limit: extract it from the zip if needed
-. capture confirm file "$RAW/ds27_pop_sto_quartiere.csv"
-
-. if _rc {
-.     local here `"`c(pwd)'"'
-.     quietly cd "$RAW"
-.     unzipfile "ds27_pop_sto_quartiere.zip", replace
-.     quietly cd `"`here'"'
-. }
-
-. import delimited using "$RAW/ds27_pop_sto_quartiere.csv", clear delimiter(";") ///
->     varnames(1) encoding("utf-8")
-(7 vars, 3,131,527 obs)
-
-. rename nil nilname
-
-. rename (anno idnil residenti) (year nil n)
-
-. gen int age = real(ustrregexs(0)) if ustrregexm(eta, "^[0-9]+")
-
-. assert !missing(age)
-
-. replace cittadinanza = ustrtrim(cittadinanza)
-(0 real changes made)
-
-. gen byte ita = cittadinanza == "Italia"
-
-. * foreign citizens from high-income countries (EU-15, UK, Switzerland, Norway,
-. * Iceland, North America, Japan, South Korea, Oceania, Israel, Singapore)
-. gen byte hi = inlist(cittadinanza, "Francia", "Regno Unito", "Spagna", "Germania", "Paesi Bassi", ///
->         "Belgio", "Austria", "Svezia", "Danimarca") | ///
->     inlist(cittadinanza, "Finlandia", "Irlanda", "Portogallo", "Lussemburgo", "Grecia", ///
->         "Svizzera", "Norvegia", "Islanda") | ///
->     inlist(cittadinanza, "Stati Uniti D'America", "Canada", "Giappone", "Corea del Sud, Rep.", ///
->         "Australia", "Nuova Zelanda", "Israele", "Singapore")
-
-. gen byte g0014 = age <= 14
-
-. gen byte g2539 = inrange(age, 25, 39)
-
-. gen byte g65 = age >= 65
-
-. foreach g in g0014 g2539 g65 {
-  2.     gen double n_`g' = n*`g'
-  3. }
-
-. gen double n_for = n*!ita
-
-. gen double n_hi = n*hi
-
-. collapse (sum) pop27 = n n_g0014 n_g2539 n_g65 n_for n_hi, by(nil year)
-
-. foreach g in g0014 g2539 g65 {
-  2.     gen double sh_`g' = n_`g'/pop27        // shares of residents aged 0-14, 25-39, 65+
-  3. }
-
-. gen double sh_for27 = n_for/pop27          // share of foreign citizens
-
-. gen double sh_hi = n_hi/pop27              // share of high-income-country citizens
-
-. drop n_*
-
-. tempfile comp
-
-. save `comp'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000006.tmp saved as .dta format
-
-. 
-. * households: share single-person, share with head under 35
-. import delimited using "$RAW/ds1440_popolazione_residenti_famiglie_quartiere.csv", clear ///
->     delimiter(";") varnames(1) encoding("utf-8")
-(6 vars, 85,472 obs)
-
-. rename anno year
-
-. gen int nil = real(ustrregexs(1)) if ustrregexm(quartiere, "\(([0-9]+)\)")
-
-. assert !missing(nil)
-
-. gen int k = real(ustrregexs(0)) if ustrregexm(numero_componenti, "^[0-9]")
-
-. gen byte young = ustrregexm(classe_eta_capofamiglia, "Meno di 35")
-
-. gen double f1 = famiglie*(k == 1)
-
-. gen double fy = famiglie*young
-
-. collapse (sum) fam = famiglie f1 fy, by(nil year)
-
-. gen double sh_fam1_h = f1/fam
-
-. gen double sh_head35 = fy/fam
-
-. keep nil year sh_fam1_h sh_head35
-
-. merge 1:1 nil year using `comp', nogen
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                             2,370  
-    -----------------------------------------
-
-. save `comp', replace
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000006.tmp saved as .dta format
-
-. 
-. * births per 1,000 residents: NIL names matched to DS205 and DS27 names
-. use "$WORK/ds205_nil_year.dta", clear
-
-. keep nil name
-
-. duplicates drop
-
-Duplicates in terms of all variables
-
-(1,144 observations deleted)
-
-. gen str80 key = ustrupper(ustrtrim(name))
-
-. tempfile k205
-
-. save `k205'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000007.tmp saved as .dta format
-
-. import delimited using "$RAW/ds27_pop_sto_quartiere.csv", clear delimiter(";") varnames(1) ///
->     encoding("utf-8") colrange(2:3)
-(2 vars, 3,131,527 obs)
-
-. duplicates drop
-
-Duplicates in terms of all variables
-
-(3,131,439 observations deleted)
-
-. rename (idnil nil) (nilcode nilname)
-
-. gen str80 key = ustrupper(ustrtrim(nilname))
-
-. rename nilcode nil
-
-. keep nil key
-
-. append using `k205'
-(variable nil was byte, now double to accommodate using data's values)
-
-. keep nil key
-
-. duplicates drop
-
-Duplicates in terms of all variables
-
-(87 observations deleted)
-
-. * normalised keys: no accents, apostrophes or punctuation
-. replace key = ustrregexra(ustrto(ustrnormalize(key, "nfd"), "ascii", 2), "[^A-Z0-9]", "")
-(56 real changes made)
-
-. duplicates drop key, force
-
-Duplicates in terms of key
-
-(1 observation deleted)
-
-. tempfile keys
-
-. save `keys'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000008.tmp saved as .dta format
-
-. clear
-
-. tempfile b
-
-. foreach f in "ds141-popolazione-nascite-quartiere.csv" "ds1943_popolazione-nascite-residenti-quartiere.csv" {
-  2.     import delimited using "$RAW/`f'", clear delimiter(";") varnames(1) encoding("utf-8")
-  3.     capture rename numerosit* nb
-  4.     capture rename numerosita nb
-  5.     rename anno_evento year
-  6.     keep year quartiere nb
-  7.     capture append using `b'
-  8.     save `b', replace
-  9. }
-(6 vars, 10,481 obs)
-(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000009.tmp not found)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000009.tmp saved as .dta format
-(6 vars, 2,780 obs)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000009.tmp saved as .dta format
-
-. gen str80 key = ustrregexra(ustrto(ustrnormalize(ustrupper(ustrtrim(quartiere)), "nfd"), "ascii", 2), "[^A-Z0-9]", "")
-(41 missing values generated)
-
-. merge m:1 key using `keys', keep(match) nogen
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                            13,132  
-    -----------------------------------------
-
-. collapse (sum) births27 = nb, by(nil year)
-
-. merge 1:1 nil year using `comp', nogen
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                           517
-        from master                         0  
-        from using                        517  
-
-    Matched                             1,853  
-    -----------------------------------------
-
-. gen double birth_rate = 1000*births27/pop27
-(517 missing values generated)
-
-. order nil year pop27
-
-. sort nil year
-
-. compress
-  variable nil was double now byte
-  variable pop27 was double now long
-  variable births27 was double now int
-  (40,290 bytes saved)
-
-. save "$WORK/nil_composition_year.dta", replace
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/nil_composition_year.dta saved
-
-. 
-. *------------------------------------------------------------------------------*
-. * A5. GEOGRAPHY: REGULAR GRID OF POINTS
+. * A3. GEOGRAPHY: REGULAR GRID OF POINTS
 . *     Intersection areas between NILs and OMI zones are approximated by a
 . *     regular grid of points (0.00035 x 0.00025 degrees, ~27 x 28 m) covering
 . *     the municipality. Each point is assigned (geoinpoly) to the CAP polygon
-. *     (used only to delimit the city), the current NIL, the 2012 NIL and the
-. *     2025 OMI zone that contain it. Counting points gives area weights.
+. *     (used only to delimit the city), the current NIL and the 2025 OMI zone
+. *     that contain it. Counting points gives area weights.
 . *     The OMI revision of 2024S2 (D15 -> D37+D38, D30 -> D39+D40) is mapped
 . *     back to the original codes.
 . *------------------------------------------------------------------------------*
-. di as txt _n "{hline 78}" _n "A5 - GRID OF POINTS AND POLYGONS" _n "{hline 78}"
+. di as txt _n "{hline 78}" _n "A3 - GRID OF POINTS AND POLYGONS" _n "{hline 78}"
 
 ------------------------------------------------------------------------------
-A5 - GRID OF POINTS AND POLYGONS
+A3 - GRID OF POINTS AND POLYGONS
 ------------------------------------------------------------------------------
 
 . * polygons converted from GeoJSON by code/aux_geo_to_stata.py (standard
 . * library only); run it from Stata if the CSV files are missing
 . local miss 0
 
-. foreach f in omi2025_coords omi2025_attr nilnew_coords nilnew_attr nilold_coords nilold_attr {
+. foreach f in omi2025_coords omi2025_attr nilnew_coords nilnew_attr {
   2.     capture confirm file "$GEO/`f'.csv"
   3.     if _rc local miss 1
   4. }
@@ -796,7 +397,7 @@ A5 - GRID OF POINTS AND POLYGONS
 . save "$WORK/xwa_cap_ids.dta", replace
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/xwa_cap_ids.dta saved
 
-. foreach s in omi2025 nilnew nilold {
+. foreach s in omi2025 nilnew {
   2.     import delimited using "$GEO/`s'_coords.csv", varnames(1) case(preserve) clear
   3.     gen long shape_order = _n
   4.     save "$WORK/xwa_`s'_shp.dta", replace
@@ -811,10 +412,6 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/xwa_nilnew_shp.dta saved
 (3 vars, 88 obs)
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/xwa_nilnew_ids.dta saved
-(3 vars, 6,986 obs)
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/xwa_nilold_shp.dta saved
-(3 vars, 88 obs)
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/xwa_nilold_ids.dta saved
 
 . 
 . * grid over the extent of the city
@@ -900,22 +497,6 @@ Number of observations (_N) was 0, now 405,363.
 nil: all characters numeric; replaced as byte
 (678 missing values generated)
 
-. xwa_assign "$WORK/xwa_nilold_shp.dta" "$WORK/xwa_nilold_ids.dta" code nil_old
-(0 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                           672
-        from master                       672  
-        from using                          0  
-
-    Matched                           238,439  
-    -----------------------------------------
-
-. destring nil_old, replace
-nil_old: all characters numeric; replaced as byte
-(672 missing values generated)
-
 . xwa_assign "$WORK/xwa_omi2025_shp.dta" "$WORK/xwa_omi2025_ids.dta" code zona25
 (82 observations deleted)
 
@@ -957,79 +538,6 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 
 . save "$WORK/nil_shp_sorted.dta", replace
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/nil_shp_sorted.dta saved
-
-. 
-. *------------------------------------------------------------------------------*
-. * A6. EDUCATION 2011 ON CURRENT NIL BOUNDARIES (matching variable for NILs)
-. *     The census education indicator (2011) comes from the neighbourhood index
-. *     file (finaldataset_export_good.csv), on the 2012 NIL boundaries. It is
-. *     brought to the current NILs as an area-weighted average:
-. *        x_new = sum_old w x_old / sum_old w,  w = share of the current NIL in
-. *        each 2012 NIL (grid points); zeros are treated as missing and the
-. *        value is missing if valid 2012 NILs cover less than 80% of the area.
-. *------------------------------------------------------------------------------*
-. di as txt _n "{hline 78}" _n "A6 - EDUCATION 2011 ON CURRENT NILS" _n "{hline 78}"
-
-------------------------------------------------------------------------------
-A6 - EDUCATION 2011 ON CURRENT NILS
-------------------------------------------------------------------------------
-
-. imp_csv using "$RAW/finaldataset_export_good.csv"
-(1 var, 88 obs)
-(29 vars, 88 obs)
-  imported C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/data/raw/finaldataset_export_good.csv: 88 rows, 29 columns
-
-. keep id_nil census_edu11x
-
-. rename (id_nil census_edu11x) (nil_old edu2011)
-
-. tonum nil_old edu2011
-
-. replace edu2011 = . if edu2011 == 0
-(1 real change made, 1 to missing)
-
-. isid nil_old
-
-. tempfile edu_old
-
-. save `edu_old'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000a.tmp saved as .dta format
-
-. use "$WORK/xwa_grid.dta", clear
-
-. drop if missing(nil) | missing(nil_old)
-(787 observations deleted)
-
-. contract nil_old nil, freq(n)
-
-. bysort nil: egen double tot = total(n)
-
-. gen double w = n/tot
-
-. merge m:1 nil_old using `edu_old', keep(master match) nogen
-(variable nil_old was byte, now double to accommodate using data's values)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                                91  
-    -----------------------------------------
-
-. gen double num = w*edu2011
-(1 missing value generated)
-
-. gen double den = w if !missing(edu2011)
-(1 missing value generated)
-
-. collapse (sum) num den, by(nil)
-
-. gen double edu2011 = num/den if den >= $COV
-(1 missing value generated)
-
-. keep nil edu2011
-
-. save "$WORK/nil_edu2011.dta", replace
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/nil_edu2011.dta saved
 
 . 
 . 
@@ -1350,7 +858,7 @@ B2 - OMI RENTS ON NILS AND ZONES (GRID WEIGHTS)
 . tempfile sem
 
 . save `sem'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000b.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000003.tmp saved as .dta format
 
 . 
 . * omi_weights: grid points by (target area, zoning, OMI zone)
@@ -1419,14 +927,14 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000b.tmp saved as .dta forma
  30.     if "`T'" == "nil" save "$WORK/omi_nil_year.dta", replace
  31. }
 (678 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000d.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000005.tmp saved as .dta format
 (105 missing values generated)
-(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000e.tmp not found)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000e.tmp saved as .dta format
+(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000006.tmp not found)
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000006.tmp saved as .dta format
 (105 missing values generated)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000e.tmp saved as .dta format
-(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000c.tmp not found)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000c.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000006.tmp saved as .dta format
+(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000004.tmp not found)
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000004.tmp saved as .dta format
 (8 observations created)
 (8 real changes made)
 (80 real changes made, 80 to missing)
@@ -1434,12 +942,12 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000c.tmp saved as .dta forma
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/omi_nil_sem.dta saved
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/omi_nil_year.dta saved
 (749 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000f.tmp saved as .dta format
-(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000g.tmp not found)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000g.tmp saved as .dta format
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000g.tmp saved as .dta format
-(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000e.tmp not found)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000e.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000007.tmp saved as .dta format
+(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000008.tmp not found)
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000008.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000008.tmp saved as .dta format
+(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000006.tmp not found)
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000006.tmp saved as .dta format
 (4 real changes made, 4 to missing)
 (4 real changes made, 4 to missing)
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/omi_zone21_sem.dta saved
@@ -1466,7 +974,7 @@ B3 - AFFORDABILITY INDEX
 . tempfile pop
 
 . save `pop'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000g.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000008.tmp saved as .dta format
 
 . keep if year == 2019
 (1,144 observations deleted)
@@ -1478,7 +986,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000g.tmp saved as .dta forma
 . tempfile p19
 
 . save `p19'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000h.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_000009.tmp saved as .dta format
 
 . 
 . use "$WORK/omi_nil_year.dta", clear
@@ -1667,7 +1175,7 @@ code: all characters numeric; nil generated as byte
 . tempfile ids
 
 . save `ids'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000i.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000a.tmp saved as .dta format
 
 . local gphs
 
@@ -1788,7 +1296,7 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . tempfile a15
 
 . save `a15'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000j.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000b.tmp saved as .dta format
 
 . use "$WORK/aff_nil_year.dta", clear
 
@@ -2005,7 +1513,7 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . tempfile shares
 
 . save `shares'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000l.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000d.tmp saved as .dta format
 
 . 
 . * --- B5.3 actual taxes (DS312) vs taxes of the model ---
@@ -2059,7 +1567,7 @@ xij variables:
 . tempfile act
 
 . save `act'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000m.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000e.tmp saved as .dta format
 
 . * model taxes: each class at its average income, employee tax credits
 . use "$WORK/milano_income_classes.dta", clear
@@ -2144,7 +1652,7 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . tempfile cal
 
 . save `cal'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000n.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000f.tmp saved as .dta format
 
 . use "$WORK/aff_nil_year.dta", clear
 
@@ -2891,61 +2399,6 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 C1 - M4 TREATMENT, CONTROLS AND PANELS
 ------------------------------------------------------------------------------
 
-. * --- C1.1 NIL composition in 2014 (matching variables for NILs) ---
-. *     shares aged 0-14, 25-39, 65+, foreign, high-income foreign, single-person
-. *     households, heads under 35, births per 1,000, education 2011;
-. *     standardised and capped at +/-3 s.d.
-. use "$WORK/nil_composition_year.dta", clear
-
-. bysort nil: egen double pop19 = max(cond(year == 2019, pop27, .))
-
-. keep if year == 2014 & pop19 >= $SMALL_NIL
-(2,290 observations deleted)
-
-. merge 1:1 nil using "$WORK/nil_edu2011.dta", keep(master match) nogen
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                                80  
-    -----------------------------------------
-
-. drop if missing(edu2011)
-(0 observations deleted)
-
-. local X "sh_g0014 sh_g2539 sh_g65 sh_for27 sh_hi sh_fam1_h sh_head35 birth_rate edu2011"
-
-. egen byte _miss = rowmiss(`X')
-
-. drop if _miss
-(1 observation deleted)
-
-. drop _miss
-
-. foreach v of local X {
-  2.     quietly summarize `v'
-  3.     gen double z_`v' = (`v' - r(mean))/r(sd)
-  4.     replace z_`v' = max(min(z_`v', 3), -3)
-  5. }
-(2 real changes made)
-(1 real change made)
-(1 real change made)
-(1 real change made)
-(2 real changes made)
-(1 real change made)
-(0 real changes made)
-(1 real change made)
-(0 real changes made)
-
-. di as txt "  NILs with composition data: " _N
-  NILs with composition data: 79
-
-. keep nil z_*
-
-. save "$WORK/nil_typology.dta", replace
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/nil_typology.dta saved
-
-. 
 . * --- C1.2 m4build: treatment, groups, matching and panels ---
 . *   1. Stations (DS535): M4 stations by section (1 Linate-Dateo, 26/11/2022;
 . *      2 Tricolore-San Babila, 04/07/2023; 3 San Babila-San Cristoforo,
@@ -2955,8 +2408,7 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . *      other lines (haversine distance). E_zk = share of the zone's points newly
 . *      served by section k. Treated: E_zk >= `treat' (first such section);
 . *      never exposed: no point within `radius' m of any M4 station.
-. *      First treated period: zones (semesters) 2023S1, 2023S2, 2025S1;
-. *      NILs (years) 2023, 2024, 2025.
+. *      First treated period (semesters): 2023S1, 2023S2, 2025S1.
 . *   3. Zone panel: OMI zones with a rent in every semester 2014S2-2026S1.
 . *      Each treated zone is matched to the 3 never-exposed zones closest in
 . *      Euclidean distance on standardised pre-metro covariates: log rent and
@@ -2965,8 +2417,6 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . *      zones with the grid).
 . *      Samples: s_match = treated + matched controls (main); s_all = treated +
 . *      all never exposed; s_nyt = M4 zones only (later sections as controls).
-. *   4. NIL panel (years 2008-2024): out-migration r_ac; each M4 NIL matched to
-. *      the 3 never-exposed NILs closest on the 2014 composition (C1.1).
 . capture program drop m4build
 
 . program define m4build
@@ -3027,149 +2477,92 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
  51.     m4groups zona 2023 2023.5 2025
  52.     tempfile zgroups
  53.     save `zgroups'
- 54.     use `pts', clear
- 55.     keep if !missing(nil)
- 56.     m4groups nil 2023 2024 2025
- 57.     tempfile ngroups
- 58.     save `ngroups'
- 59. 
+ 54. 
 .     * 3. zone panel; 2014 composition mapped from NILs to zones
 .     use "$WORK/ds205_nil_year.dta", clear
- 60.     keep if year == 2014
- 61.     keep nil sh_foreign sh_a65 sh_fam1
- 62.     tempfile comp14
- 63.     save `comp14'
- 64.     use `pts', clear
- 65.     keep if zona != "" & !missing(nil)
- 66.     merge m:1 nil using `comp14', keep(match) nogen
- 67.     collapse (mean) sh_foreign sh_a65 sh_fam1, by(zona)
- 68.     tempfile zcomp
- 69.     save `zcomp'
- 70. 
+ 55.     keep if year == 2014
+ 56.     keep nil sh_foreign sh_a65 sh_fam1
+ 57.     tempfile comp14
+ 58.     save `comp14'
+ 59.     use `pts', clear
+ 60.     keep if zona != "" & !missing(nil)
+ 61.     merge m:1 nil using `comp14', keep(match) nogen
+ 62.     collapse (mean) sh_foreign sh_a65 sh_fam1, by(zona)
+ 63.     tempfile zcomp
+ 64.     save `zcomp'
+ 65. 
 .     use "$WORK/omi_zone21_sem.dta", clear
- 71.     gen double t = year + (sem - 1)/2
- 72.     keep if inrange(t, 2014.5, $M4_TLAST)
- 73.     gen int tid = round(2*t)
- 74.     gen double lnR = ln(R)
- 75.     gen double lnP = ln(P)
- 76.     bysort zona: egen int nR = count(lnR)
- 77.     quietly summarize nR
- 78.     keep if nR == r(max)                 // zones with a rent in every semester
- 79.     drop nR
- 80.     merge m:1 zona using `zgroups', keep(match) nogen
- 81.     merge m:1 zona using `zcomp', keep(master match) nogen
- 82.     encode zona, gen(zid)
- 83.     * pre-metro covariates for matching
+ 66.     gen double t = year + (sem - 1)/2
+ 67.     keep if inrange(t, 2014.5, $M4_TLAST)
+ 68.     gen int tid = round(2*t)
+ 69.     gen double lnR = ln(R)
+ 70.     gen double lnP = ln(P)
+ 71.     bysort zona: egen int nR = count(lnR)
+ 72.     quietly summarize nR
+ 73.     keep if nR == r(max)                 // zones with a rent in every semester
+ 74.     drop nR
+ 75.     merge m:1 zona using `zgroups', keep(match) nogen
+ 76.     merge m:1 zona using `zcomp', keep(master match) nogen
+ 77.     encode zona, gen(zid)
+ 78.     * pre-metro covariates for matching
 .     bysort zona: egen double x_lnR = mean(cond(t <= 2016.5, lnR, .))
- 84.     bysort zona: egen double x_lnP = mean(cond(t <= 2016.5, lnP, .))
- 85.     bysort zona: egen double lnR14 = max(cond(abs(t - 2014.5) < 1e-6, lnR, .))
- 86.     bysort zona: egen double lnR19 = max(cond(abs(t - 2019.5) < 1e-6, lnR, .))
- 87.     gen double x_dlnR = lnR19 - lnR14
- 88.     drop lnR14 lnR19
- 89.     preserve
- 90.     bysort zona: keep if _n == 1
- 91.     keep zona cohort x_lnR x_lnP x_dlnR sh_foreign sh_a65 sh_fam1
- 92.     foreach v in x_lnR x_lnP x_dlnR sh_foreign sh_a65 sh_fam1 {
- 93.         quietly summarize `v'
- 94.         gen double z_`v' = (`v' - r(mean))/r(sd)
- 95.     }
- 96.     tempfile zc
- 97.     save `zc'
- 98.     * Euclidean distance on standardised covariates: treated x never-exposed zones
+ 79.     bysort zona: egen double x_lnP = mean(cond(t <= 2016.5, lnP, .))
+ 80.     bysort zona: egen double lnR14 = max(cond(abs(t - 2014.5) < 1e-6, lnR, .))
+ 81.     bysort zona: egen double lnR19 = max(cond(abs(t - 2019.5) < 1e-6, lnR, .))
+ 82.     gen double x_dlnR = lnR19 - lnR14
+ 83.     drop lnR14 lnR19
+ 84.     preserve
+ 85.     bysort zona: keep if _n == 1
+ 86.     keep zona cohort x_lnR x_lnP x_dlnR sh_foreign sh_a65 sh_fam1
+ 87.     foreach v in x_lnR x_lnP x_dlnR sh_foreign sh_a65 sh_fam1 {
+ 88.         quietly summarize `v'
+ 89.         gen double z_`v' = (`v' - r(mean))/r(sd)
+ 90.     }
+ 91.     tempfile zc
+ 92.     save `zc'
+ 93.     * Euclidean distance on standardised covariates: treated x never-exposed zones
 .     keep if cohort > 0 & !missing(cohort)
- 99.     keep zona z_*
-100.     rename (zona z_*) (zt t_*)
-101.     tempfile tz
-102.     save `tz'
-103.     use `zc', clear
-104.     keep if cohort == 0
-105.     keep zona z_*
-106.     cross using `tz'
-107.     gen double dist = 0
-108.     foreach v in x_lnR x_lnP x_dlnR sh_foreign sh_a65 sh_fam1 {
-109.         replace dist = dist + (z_`v' - t_`v')^2
-110.     }
-111.     bysort zt (dist): gen int rk = _n
-112.     keep if rk <= `NMATCH'
-113.     di as txt _n "  Matched controls (3 closest never-exposed zones for each treated zone):"
-114.     list zt zona dist, noobs sepby(zt)
-115.     keep zona
-116.     duplicates drop
-117.     gen byte matched = 1
-118.     tempfile mt
-119.     save `mt'
-120.     restore
-121.     merge m:1 zona using `mt', keep(master match) nogen
-122.     replace matched = 0 if missing(matched)
-123.     gen byte s_all = !missing(cohort)
-124.     gen byte s_match = cohort > 0 & !missing(cohort) | matched
-125.     gen byte s_nyt = cohort > 0 & !missing(cohort)
-126.     * list of zones and their role
+ 94.     keep zona z_*
+ 95.     rename (zona z_*) (zt t_*)
+ 96.     tempfile tz
+ 97.     save `tz'
+ 98.     use `zc', clear
+ 99.     keep if cohort == 0
+100.     keep zona z_*
+101.     cross using `tz'
+102.     gen double dist = 0
+103.     foreach v in x_lnR x_lnP x_dlnR sh_foreign sh_a65 sh_fam1 {
+104.         replace dist = dist + (z_`v' - t_`v')^2
+105.     }
+106.     bysort zt (dist): gen int rk = _n
+107.     keep if rk <= `NMATCH'
+108.     di as txt _n "  Matched controls (3 closest never-exposed zones for each treated zone):"
+109.     list zt zona dist, noobs sepby(zt)
+110.     keep zona
+111.     duplicates drop
+112.     gen byte matched = 1
+113.     tempfile mt
+114.     save `mt'
+115.     restore
+116.     merge m:1 zona using `mt', keep(master match) nogen
+117.     replace matched = 0 if missing(matched)
+118.     gen byte s_all = !missing(cohort)
+119.     gen byte s_match = cohort > 0 & !missing(cohort) | matched
+120.     gen byte s_nyt = cohort > 0 & !missing(cohort)
+121.     * list of zones and their role
 .     preserve
-127.     bysort zona: keep if _n == 1
-128.     merge 1:1 zona using "$WORK/omi_zone_dict.dta", keep(master match) nogen keepusing(zona_descr)
-129.     gen str26 role = cond(missing(cohort), "excluded", cond(cohort == 0, cond(matched, "never exposed (matched)", "never exposed"), ///
+122.     bysort zona: keep if _n == 1
+123.     merge 1:1 zona using "$WORK/omi_zone_dict.dta", keep(master match) nogen keepusing(zona_descr)
+124.     gen str26 role = cond(missing(cohort), "excluded", cond(cohort == 0, cond(matched, "never exposed (matched)", "never exposed"), ///
 >         "opening " + string(cohort, "%6.1f")))
-130.     sort cohort zona
-131.     list zona role e1 e2 e3 eany zona_descr, noobs sep(0) abbrev(12)
-132.     export delimited zona role cohort e1 e2 e3 eany matched x_lnR x_dlnR x_lnP sh_foreign sh_a65 sh_fam1 zona_descr ///
+125.     sort cohort zona
+126.     list zona role e1 e2 e3 eany zona_descr, noobs sep(0) abbrev(12)
+127.     export delimited zona role cohort e1 e2 e3 eany matched x_lnR x_dlnR x_lnP sh_foreign sh_a65 sh_fam1 zona_descr ///
 >         using "$TAB/m4_zone_groups`TAG'.csv", replace
-133.     restore
-134.     save "$WORK/m4_zone_panel`TAG'.dta", replace
-135. 
-.     * 4. NIL panel
-.     use "$WORK/nil_composition_year.dta", clear
-136.     merge 1:1 nil year using "$WORK/ds205_nil_year.dta", keepusing(r_ac) keep(master match) nogen
-137.     gen double pop = pop27
-138.     keep if inrange(year, 2008, 2024)
-139.     bysort nil: egen double pop19 = max(cond(year == 2019, pop, .))
-140.     drop if pop19 < $SMALL_NIL
-141.     merge m:1 nil using `ngroups', keep(match) nogen
-142.     gen byte s_nil = !missing(cohort)
-143.     gen byte matchedn = 0
-144.     preserve
-145.     bysort nil: keep if _n == 1
-146.     keep nil cohort
-147.     merge 1:1 nil using "$WORK/nil_typology.dta", keep(match) nogen keepusing(z_*)
-148.     tempfile nz
-149.     save `nz'
-150.     keep if cohort > 0 & !missing(cohort)
-151.     keep nil z_*
-152.     rename (nil z_*) (nt t_*)
-153.     tempfile nt
-154.     save `nt'
-155.     use `nz', clear
-156.     keep if cohort == 0
-157.     keep nil z_*
-158.     cross using `nt'
-159.     gen double dist = 0
-160.     foreach v of varlist z_* {
-161.         local s = substr("`v'", 3, .)
-162.         replace dist = dist + (`v' - t_`s')^2
-163.     }
-164.     bysort nt (dist): gen int rk = _n
-165.     keep if rk <= `NMATCH'
-166.     di as txt _n "  M4 NILs and their 3 closest never-exposed NILs (2014 composition):"
-167.     list nt nil dist, noobs sepby(nt)
-168.     keep nil
-169.     duplicates drop
-170.     gen byte mflag = 1
-171.     tempfile nm
-172.     save `nm'
-173.     restore
-174.     merge m:1 nil using `nm', keep(master match) nogen
-175.     replace matchedn = 1 if mflag == 1
-176.     drop mflag
-177.     gen byte s_nilm = (cohort > 0 & !missing(cohort)) | matchedn
-178.     preserve
-179.     bysort nil: keep if _n == 1
-180.     gen str26 role = cond(missing(cohort), "excluded", cond(cohort == 0, cond(matchedn, "never exposed (matched)", "never exposed"), ///
->         "opening " + string(cohort)))
-181.     tab role
-182.     restore
-183.     gen double t = year
-184.     save "$WORK/m4_nil_panel`TAG'.dta", replace
-185. end
+128.     restore
+129.     save "$WORK/m4_zone_panel`TAG'.dta", replace
+130. 
+. end
 
 . 
 . * main definition: 500 m catchment, 20% exposure threshold
@@ -3189,23 +2582,16 @@ lat: all characters numeric; replaced as double
 (239,111 missing values generated)
 (239,111 missing values generated)
 (239,111 missing values generated)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000p.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000h.tmp saved as .dta format
 (749 observations deleted)
 (41 missing values generated)
 (4 real changes made)
 (0 real changes made)
 (1 real change made)
 (24 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp saved as .dta format
-(678 observations deleted)
-(88 missing values generated)
-(5 real changes made)
-(0 real changes made)
-(3 real changes made)
-(68 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000r.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000i.tmp saved as .dta format
 (1,144 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000s.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000j.tmp saved as .dta format
 (783 observations deleted)
 (variable nil was byte, now double to accommodate using data's values)
 
@@ -3214,7 +2600,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000s.tmp saved as .dta forma
     Not matched                             0
     Matched                           238,328  
     -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000t.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000k.tmp saved as .dta format
 (0 observations deleted)
 (4 missing values generated)
 (4 missing values generated)
@@ -3232,9 +2618,9 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000t.tmp saved as .dta forma
     Matched                               888  
     -----------------------------------------
 (851 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000v.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000m.tmp saved as .dta format
 (32 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000w.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000n.tmp saved as .dta format
 (17 observations deleted)
 (100 real changes made)
 (100 real changes made)
@@ -3273,7 +2659,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000w.tmp saved as .dta forma
 Duplicates in terms of all variables
 
 (9 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000x.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000o.tmp saved as .dta format
 
     Result                      Number of obs
     -----------------------------------------
@@ -3335,111 +2721,6 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000x.tmp saved as .dta forma
   +-----------------------------------------------------------------------------------------------------------------------------------------------+
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/tables/m4_zone_groups.csv saved
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_zone_panel.dta saved
-(variable year was int, now double to accommodate using data's values)
-(variable nil was byte, now double to accommodate using data's values)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,143
-        from master                     1,143  
-        from using                          0  
-
-    Matched                             1,227  
-    -----------------------------------------
-(879 observations deleted)
-(131 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                             1,360  
-    -----------------------------------------
-(1,280 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                                79  
-    -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000012.tmp saved as .dta format
-(71 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000013.tmp saved as .dta format
-(20 observations deleted)
-(472 real changes made)
-(472 real changes made)
-(472 real changes made)
-(472 real changes made)
-(472 real changes made)
-(472 real changes made)
-(472 real changes made)
-(472 real changes made)
-(472 real changes made)
-(448 observations deleted)
-
-  M4 NILs and their 3 closest never-exposed NILs (2014 composition):
-
-  +----------------------+
-  | nt   nil        dist |
-  |----------------------|
-  |  6    27   .37577088 |
-  |  6    10    1.946534 |
-  |  6     9   2.6717396 |
-  |----------------------|
-  | 22    12   .82138662 |
-  | 22    28   1.4518402 |
-  | 22    70   1.9284186 |
-  |----------------------|
-  | 25    12   .72345433 |
-  | 25    28   1.4089064 |
-  | 25    70    1.409987 |
-  |----------------------|
-  | 26    67   1.1564498 |
-  | 26    58   2.3673634 |
-  | 26    12   2.5954052 |
-  |----------------------|
-  | 49    13   .36553052 |
-  | 49    42   .64711579 |
-  | 49    35   .74328374 |
-  |----------------------|
-  | 50    67   1.5366276 |
-  | 50    58   1.6539707 |
-  | 50    70   3.0540464 |
-  |----------------------|
-  | 51    58   1.1868908 |
-  | 51    67   1.6031409 |
-  | 51     2    2.093987 |
-  |----------------------|
-  | 52    18    .8686962 |
-  | 52    67   1.5520543 |
-  | 52    66   2.4510238 |
-  +----------------------+
-
-Duplicates in terms of all variables
-
-(10 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000014.tmp saved as .dta format
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,122
-        from master                     1,122  
-        from using                          0  
-
-    Matched                               238  
-    -----------------------------------------
-(238 real changes made)
-(1,280 observations deleted)
-
-                      role |      Freq.     Percent        Cum.
----------------------------+-----------------------------------
-                  excluded |         12       15.00       15.00
-             never exposed |         46       57.50       72.50
-   never exposed (matched) |         14       17.50       90.00
-              opening 2023 |          3        3.75       93.75
-              opening 2025 |          5        6.25      100.00
----------------------------+-----------------------------------
-                     Total |         80      100.00
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_nil_panel.dta saved
 
 . use "$WORK/m4_zone_panel.dta", clear
 
@@ -3605,85 +2886,51 @@ Linear regression                               Number of obs     =        600
 > d 5  never-exposed controls 6   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(1): 2023S1-2026S1 (7); g2025S1(4): 2025S1-2026S1 (3);
 
-. * NILs, years: out-migration to other municipalities (other outcomes)
-. use "$WORK/m4_nil_panel.dta", clear
-
-. global P_NIL = max(199, floor($P_MAIN/2))
-
-. m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nil) step(1) tmax(2024) prewin(8) ///
->     spec("(5) out-migration, NILs: all never-exposed + not-yet-treated") perms($P_NIL)
-  -> (5) out-migration, NILs: all never-exposed + not-yet-treated [r_ac]: estimate  -2.0340 [95% CI -6.4703,  2.4022]  perm. p = 0.274   placebo  -0.2604  perm.
->  p = 0.876   treated 8  never-exposed controls 60   periods 2012-2024
-     post-opening periods by group: g2023(3): 2023-2024 (2); g2025(5): no post period;
-
-. m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nilm) step(1) tmax(2024) prewin(8) ///
->     spec("(6) out-migration, NILs: matched + not-yet-treated") perms($P_NIL)
-  -> (6) out-migration, NILs: matched + not-yet-treated [r_ac]: estimate  -2.3877 [95% CI -4.9291,  0.1537]  perm. p = 0.060   placebo  -1.1850  perm. p = 0.114
->    treated 8  never-exposed controls 14   periods 2012-2024
-     post-opening periods by group: g2023(3): 2023-2024 (2); g2025(5): no post period;
-
 . frame m4cs {
 .     gen double att_pct = 100*(exp(att) - 1) if inlist(outcome, "lnR", "lnP")
-(2 missing values generated)
 .     format att ci_lo ci_hi pre %8.4f
 .     format att_pct %6.1f
 .     list spec outcome att att_pct ci_lo ci_hi p_perm pre p_perm_pre nT nC periodi, noobs sep(0) abbrev(10)
 
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
-  |                                                         spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT |
-  |          (0) TWFE, all never-exposed zones (comparison only) |     lnR | -0.1302 |   -12.2 | -0.2423 | -0.0180 | .02478754 |       . |          . |  5 |
-  |--------------------------------------------------------------------------------------------------------------------------------------------------------|
-  |                                  nC                                  |                                        periodi                                  |
-  |                                  20                                  |                                                                                 |
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
+  |                                                spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT | nC |
+  | (0) TWFE, all never-exposed zones (comparison only) |     lnR | -0.1302 |   -12.2 | -0.2423 | -0.0180 | .02478754 |       . |          . |  5 | 20 |
+  |----------------------------------------------------------------------------------------------------------------------------------------------------|
+  |                                                                         periodi                                                                    |
+  |                                                                                                                                                    |
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
 
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
-  |                                                         spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT |
-  |                 (1) MAIN: matched + not-yet-treated controls |     lnR | -0.0466 |    -4.6 | -0.1103 |  0.0170 |      .142 |  0.0282 |       .547 |  5 |
-  |--------------------------------------------------------------------------------------------------------------------------------------------------------|
-  |                                  nC                                  |                                        periodi                                  |
-  |                                   6                                  |                                  2014S2-2026S1                                  |
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
+  |                                                spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT | nC |
+  |        (1) MAIN: matched + not-yet-treated controls |     lnR | -0.0466 |    -4.6 | -0.1103 |  0.0170 |      .142 |  0.0282 |       .547 |  5 |  6 |
+  |----------------------------------------------------------------------------------------------------------------------------------------------------|
+  |                                                                         periodi                                                                    |
+  |                                                                   2014S2-2026S1                                                                    |
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
 
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
-  |                                                         spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT |
-  |                      (2) all never-exposed + not-yet-treated |     lnR | -0.0407 |    -4.0 | -0.1002 |  0.0188 |      .211 |  0.0519 |       .205 |  5 |
-  |--------------------------------------------------------------------------------------------------------------------------------------------------------|
-  |                                  nC                                  |                                        periodi                                  |
-  |                                  20                                  |                                  2014S2-2026S1                                  |
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
+  |                                                spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT | nC |
+  |             (2) all never-exposed + not-yet-treated |     lnR | -0.0407 |    -4.0 | -0.1002 |  0.0188 |      .211 |  0.0519 |       .205 |  5 | 20 |
+  |----------------------------------------------------------------------------------------------------------------------------------------------------|
+  |                                                                         periodi                                                                    |
+  |                                                                   2014S2-2026S1                                                                    |
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
 
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
-  |                                                         spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT |
-  |                                     (3) not-yet-treated only |     lnR |  0.0314 |     3.2 | -0.0474 |  0.1103 |      .574 | -0.0451 |       .593 |  5 |
-  |--------------------------------------------------------------------------------------------------------------------------------------------------------|
-  |                                  nC                                  |                                        periodi                                  |
-  |                                   0                                  |                                  2014S2-2024S2                                  |
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
+  |                                                spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT | nC |
+  |                            (3) not-yet-treated only |     lnR |  0.0314 |     3.2 | -0.0474 |  0.1103 |      .574 | -0.0451 |       .593 |  5 |  0 |
+  |----------------------------------------------------------------------------------------------------------------------------------------------------|
+  |                                                                         periodi                                                                    |
+  |                                                                   2014S2-2024S2                                                                    |
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
 
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
-  |                                                         spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT |
-  |                   (4) sale prices, matched + not-yet-treated |     lnP | -0.0314 |    -3.1 | -0.0846 |  0.0218 |       .27 | -0.0100 |       .832 |  5 |
-  |--------------------------------------------------------------------------------------------------------------------------------------------------------|
-  |                                  nC                                  |                                        periodi                                  |
-  |                                   6                                  |                                  2014S2-2026S1                                  |
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
-
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
-  |                                                         spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT |
-  | (5) out-migration, NILs: all never-exposed + not-yet-treated |    r_ac | -2.0340 |       . | -6.4703 |  2.4022 |      .274 | -0.2604 |       .876 |  8 |
-  |--------------------------------------------------------------------------------------------------------------------------------------------------------|
-  |                                  nC                                  |                                        periodi                                  |
-  |                                  60                                  |                                      2012-2024                                  |
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
-
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
-  |                                                         spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT |
-  |           (6) out-migration, NILs: matched + not-yet-treated |    r_ac | -2.3877 |       . | -4.9291 |  0.1537 |       .06 | -1.1850 |       .114 |  8 |
-  |--------------------------------------------------------------------------------------------------------------------------------------------------------|
-  |                                  nC                                  |                                        periodi                                  |
-  |                                  14                                  |                                      2012-2024                                  |
-  +--------------------------------------------------------------------------------------------------------------------------------------------------------+
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
+  |                                                spec | outcome |     att | att_pct |   ci_lo |   ci_hi |    p_perm |     pre | p_perm_pre | nT | nC |
+  |          (4) sale prices, matched + not-yet-treated |     lnP | -0.0314 |    -3.1 | -0.0846 |  0.0218 |       .27 | -0.0100 |       .832 |  5 |  6 |
+  |----------------------------------------------------------------------------------------------------------------------------------------------------|
+  |                                                                         periodi                                                                    |
+  |                                                                   2014S2-2026S1                                                                    |
+  +----------------------------------------------------------------------------------------------------------------------------------------------------+
 .     export delimited using "$TAB/tableS_m4_main_estimates.csv", replace
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/tables/tableS_m4_main_estimates.csv saved
 . }
@@ -3703,10 +2950,6 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . pnrow 4 "C2" "(3) Not-yet-treated only, log rent" pct
 
 . pnrow 5 "C2" "(4) Sale prices" pct
-
-. pnrow 6 "C2" "(5) Out-migration, all never-exposed NILs" ""
-
-. pnrow 7 "C2" "(6) Out-migration, matched NILs" ""
 
 . 
 . *------------------------------------------------------------------------------*
@@ -4729,7 +3972,7 @@ C3 - EVENT STUDY AND EXACT CI
 (14 observations deleted)
 (14 observations deleted)
 (17,964 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000i.tmp saved as .dta format
 
     Result                      Number of obs
     -----------------------------------------
@@ -4753,7 +3996,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp saved as .dta forma
 (1 real change made)
 (1 real change made)
 (1 real change made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000r.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000j.tmp saved as .dta format
   -> event study rent: c_sup = 2.411  (permutations 999)
 
 . * exact 95% CI of the average effect (test inversion), specifications (1) and (2)
@@ -4830,7 +4073,7 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 .     pnum "C3" "ES(0): pointwise 95% CI high" r(mean)
 .     tempfile esall
 .     save `esall'
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000p.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000h.tmp saved as .dta format
 . }
 
 . * Fig. 3
@@ -4882,9 +4125,7 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . 
 . *------------------------------------------------------------------------------*
 . * C4. STATISTICAL POWER (Eq. 8) and C5. LEAVE ONE TREATED ZONE OUT
-. *     One random-number stream for C4 and C5 (as in the original module 19b):
-. *     the power calculations for prices and out-migration are kept because
-. *     they precede the leave-one-out runs in that stream.
+. *     Each of the two steps starts from the same seed.
 . *------------------------------------------------------------------------------*
 . di as txt _n "{hline 78}" _n "C4 - STATISTICAL POWER" _n "{hline 78}"
 
@@ -4921,23 +4162,10 @@ C4 - STATISTICAL POWER
   -> (1h) rents, shorter horizon [lnR]: estimate  -0.0225   5% critical value c  0.0636 (MC se 0.0018)   MDE80  0.0846 (MC se 0.0022)
   -> (1h) rents, shorter horizon [lnR]: estimate  -0.0352   5% critical value c  0.0593 (MC se 0.0028)   MDE80  0.0834 (MC se 0.0032)
 
-. use "$WORK/m4_nil_panel.dta", clear
-
-. m4power r_ac, unit(nil) time(t) cohort(cohort) sample(s_nil) step(1) tmax(2024) ///
->     perms($P_NIL) label("(5) out-migration, all never-exposed NILs")
-  -> (5) out-migration, all never-exposed NILs [r_ac]: estimate  -2.0340   5% critical value c  4.9283 (MC se 0.2262)   MDE80  6.6286 (MC se 0.2716)
-
-. m4power r_ac, unit(nil) time(t) cohort(cohort) sample(s_nilm) step(1) tmax(2024) ///
->     perms($P_NIL) label("(6) out-migration, matched NILs")
-  -> (6) out-migration, matched NILs [r_ac]: estimate  -2.3877   5% critical value c  2.2838 (MC se 0.0567)   MDE80  3.3914 (MC se 0.1151)
-
 . frame m4pw {
 .     gen double att_pct   = 100*(exp(att) - 1)   if inlist(outcome, "lnR", "lnP")
-(2 missing values generated)
 .     gen double crit5_pct = 100*(exp(crit5) - 1) if inlist(outcome, "lnR", "lnP")
-(2 missing values generated)
 .     gen double mde80_pct = 100*(exp(mde80) - 1) if inlist(outcome, "lnR", "lnP")
-(2 missing values generated)
 .     format att crit5 mde80 sd_perm crit5_se mde80_se %8.4f
 .     format att_pct crit5_pct mde80_pct %6.1f
 .     list spec outcome periodi crit5 mde80 mde80_pct mde80_se nperm, noobs sep(0) abbrev(10)
@@ -4950,8 +4178,6 @@ C4 - STATISTICAL POWER
   |          (4) prices, matched + not-yet-treated       lnP   to 2026S1   0.0552   0.0825         8.6     0.0020     999 |
   |                    (1h) rents, shorter horizon       lnR   to 2025S1   0.0636   0.0846         8.8     0.0022     999 |
   |                    (1h) rents, shorter horizon       lnR   to 2025S2   0.0593   0.0834         8.7     0.0032     999 |
-  |      (5) out-migration, all never-exposed NILs      r_ac     to 2024   4.9283   6.6286           .     0.2716     499 |
-  |                (6) out-migration, matched NILs      r_ac     to 2024   2.2838   3.3914           .     0.1151     499 |
   +-----------------------------------------------------------------------------------------------------------------------+
 .     export delimited using "$TAB/m4_power.csv", replace
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/tables/m4_power.csv saved
@@ -4969,6 +4195,8 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 C5 - LEAVE ONE TREATED ZONE OUT
 ------------------------------------------------------------------------------
 
+. set seed $SEED
+
 . m4cs_init
 
 . use "$WORK/m4_zone_panel.dta", clear
@@ -4982,19 +4210,19 @@ C5 - LEAVE ONE TREATED ZONE OUT
 >         spec("rents (1) without zone `z'") perms($P_MAIN)
   5.     drop `s'
   6. }
-  -> rents (1) without zone B13 [lnR]: estimate  -0.0526 [95% CI -0.1140,  0.0087]  perm. p = 0.107   placebo   0.0003  perm. p = 0.997   treated 4  never-expos
+  -> rents (1) without zone B13 [lnR]: estimate  -0.0526 [95% CI -0.1157,  0.0104]  perm. p = 0.096   placebo   0.0003  perm. p = 0.997   treated 4  never-expos
 > ed controls 6   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(1): 2023S1-2026S1 (7); g2025S1(3): 2025S1-2026S1 (3);
-  -> rents (1) without zone B20 [lnR]: estimate  -0.0362 [95% CI -0.1011,  0.0288]  perm. p = 0.267   placebo   0.0138  perm. p = 0.813   treated 4  never-expos
+  -> rents (1) without zone B20 [lnR]: estimate  -0.0362 [95% CI -0.1044,  0.0321]  perm. p = 0.253   placebo   0.0138  perm. p = 0.853   treated 4  never-expos
 > ed controls 6   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(1): 2023S1-2026S1 (7); g2025S1(3): 2025S1-2026S1 (3);
-  -> rents (1) without zone B21 [lnR]: estimate  -0.0477 [95% CI -0.1178,  0.0225]  perm. p = 0.212   placebo   0.0270  perm. p = 0.619   treated 4  never-expos
+  -> rents (1) without zone B21 [lnR]: estimate  -0.0477 [95% CI -0.1171,  0.0218]  perm. p = 0.186   placebo   0.0270  perm. p = 0.624   treated 4  never-expos
 > ed controls 6   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(1): 2023S1-2026S1 (7); g2025S1(3): 2025S1-2026S1 (3);
-  -> rents (1) without zone D12 [lnR]: estimate  -0.0575 [95% CI -0.1125, -0.0025]  perm. p = 0.036   placebo   0.0441  perm. p = 0.495   treated 4  never-expos
+  -> rents (1) without zone D12 [lnR]: estimate  -0.0575 [95% CI -0.1139, -0.0011]  perm. p = 0.045   placebo   0.0441  perm. p = 0.479   treated 4  never-expos
 > ed controls 6   periods 2014S2-2026S1
      post-opening periods by group: g2025S1(4): 2025S1-2026S1 (3);
-  -> rents (1) without zone D24 [lnR]: estimate  -0.0444 [95% CI -0.1152,  0.0264]  perm. p = 0.205   placebo   0.0571  perm. p = 0.222   treated 4  never-expos
+  -> rents (1) without zone D24 [lnR]: estimate  -0.0444 [95% CI -0.1152,  0.0265]  perm. p = 0.220   placebo   0.0571  perm. p = 0.215   treated 4  never-expos
 > ed controls 6   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(1): 2023S1-2026S1 (7); g2025S1(3): 2025S1-2026S1 (3);
 
@@ -5007,11 +4235,11 @@ C5 - LEAVE ONE TREATED ZONE OUT
   +-------------------------------------------------------------------+
   |                       spec       att   att_pct   p_perm   nT   nC |
   |-------------------------------------------------------------------|
-  | rents (1) without zone B13   -0.0526      -5.1     .107    4    6 |
-  | rents (1) without zone B20   -0.0362      -3.6     .267    4    6 |
-  | rents (1) without zone B21   -0.0477      -4.7     .212    4    6 |
-  | rents (1) without zone D12   -0.0575      -5.6     .036    4    6 |
-  | rents (1) without zone D24   -0.0444      -4.3     .205    4    6 |
+  | rents (1) without zone B13   -0.0526      -5.1     .096    4    6 |
+  | rents (1) without zone B20   -0.0362      -3.6     .253    4    6 |
+  | rents (1) without zone B21   -0.0477      -4.7     .186    4    6 |
+  | rents (1) without zone D12   -0.0575      -5.6     .045    4    6 |
+  | rents (1) without zone D24   -0.0444      -4.3      .22    4    6 |
   +-------------------------------------------------------------------+
 .     export delimited using "$TAB/m4_leave_one_out.csv", replace
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/tables/m4_leave_one_out.csv saved
@@ -5029,7 +4257,7 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . *     The whole treatment assignment and matching (C1.2) is rebuilt with a
 . *     catchment of 800 or 1,000 m, or a threshold of 10% or 30%, and the
 . *     estimates are repeated with $P_VAR permutations: rents (1), (2), prices
-. *     (4) and out-migration (5), (6).
+. *     (4).
 . *------------------------------------------------------------------------------*
 . di as txt _n "{hline 78}" _n "C6 - CATCHMENT AND THRESHOLD VARIANTS" _n "{hline 78}"
 
@@ -5055,29 +4283,22 @@ C6 - CATCHMENT AND THRESHOLD VARIANTS
 >         spec("(2) rents, all never-exposed + not-yet-treated") perms($P_VAR)
  11.     m4run lnP, unit(zid) time(t) cohort(cohort) sample(s_match) step(0.5) tmax($M4_TLAST) ///
 >         spec("(4) prices, matched + not-yet-treated") perms($P_VAR)
- 12.     use "$WORK/m4_nil_panel_`tag'.dta", clear
- 13.     local NPV = max(199, floor($P_VAR/2))
- 14.     m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nil) step(1) tmax(2024) prewin(8) ///
->         spec("(5) out-migration, all never-exposed NILs") perms(`NPV')
- 15.     m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nilm) step(1) tmax(2024) prewin(8) ///
->         spec("(6) out-migration, matched NILs") perms(`NPV')
- 16.     frame m4cs {
- 17.         gen str8 variant = "`tag'"
- 18.         tempfile vv
- 19.         save `vv'
- 20.     }
- 21.     preserve
- 22.     use `vv', clear
- 23.     if !`first' append using `var_acc'
- 24.     save `var_acc', replace
- 25.     restore
- 26.     local first 0
- 27.     local lab = cond("`tag'" == "r800", "Catchment 800 m", cond("`tag'" == "r1000", "Catchment 1,000 m", ///
+ 12.     frame m4cs {
+ 13.         gen str8 variant = "`tag'"
+ 14.         tempfile vv
+ 15.         save `vv'
+ 16.     }
+ 17.     preserve
+ 18.     use `vv', clear
+ 19.     if !`first' append using `var_acc'
+ 20.     save `var_acc', replace
+ 21.     restore
+ 22.     local first 0
+ 23.     local lab = cond("`tag'" == "r800", "Catchment 800 m", cond("`tag'" == "r1000", "Catchment 1,000 m", ///
 >         cond("`tag'" == "t10", "Threshold 10%", "Threshold 30%")))
- 28.     pnrow 1 "C6" "`lab', log rent" pct
- 29.     frame m4cs: pnum "C6" "`lab': treated zones" nT[1]
- 30.     pnrow 5 "C6" "`lab', out-migration (6)" ""
- 31. }
+ 24.     pnrow 1 "C6" "`lab', log rent" pct
+ 25.     frame m4cs: pnum "C6" "`lab': treated zones" nT[1]
+ 26. }
 
   --- variant r800: catchment 800 m, threshold 0.20 ---
 (6 vars, 130 obs)
@@ -5095,23 +4316,16 @@ lat: all characters numeric; replaced as double
 (239,111 missing values generated)
 (239,111 missing values generated)
 (239,111 missing values generated)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000r.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000j.tmp saved as .dta format
 (749 observations deleted)
 (41 missing values generated)
 (1 real change made)
 (1 real change made)
 (2 real changes made)
 (20 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000s.tmp saved as .dta format
-(678 observations deleted)
-(88 missing values generated)
-(7 real changes made)
-(1 real change made)
-(5 real changes made)
-(63 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000t.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000k.tmp saved as .dta format
 (1,144 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000u.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000l.tmp saved as .dta format
 (783 observations deleted)
 (variable nil was byte, now double to accommodate using data's values)
 
@@ -5120,7 +4334,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000u.tmp saved as .dta forma
     Not matched                             0
     Matched                           238,328  
     -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000v.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000m.tmp saved as .dta format
 (0 observations deleted)
 (4 missing values generated)
 (4 missing values generated)
@@ -5138,9 +4352,9 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000v.tmp saved as .dta forma
     Matched                               888  
     -----------------------------------------
 (851 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000x.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000o.tmp saved as .dta format
 (34 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000010.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000p.tmp saved as .dta format
 (21 observations deleted)
 (48 real changes made)
 (48 real changes made)
@@ -5171,7 +4385,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000010.tmp saved as .dta forma
 Duplicates in terms of all variables
 
 (3 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000011.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000q.tmp saved as .dta format
 
     Result                      Number of obs
     -----------------------------------------
@@ -5233,127 +4447,6 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000011.tmp saved as .dta forma
   +-----------------------------------------------------------------------------------------------------------------------------------------------+
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/tables/m4_zone_groups_r800.csv saved
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_zone_panel_r800.dta saved
-(variable year was int, now double to accommodate using data's values)
-(variable nil was byte, now double to accommodate using data's values)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,143
-        from master                     1,143  
-        from using                          0  
-
-    Matched                             1,227  
-    -----------------------------------------
-(879 observations deleted)
-(131 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                             1,360  
-    -----------------------------------------
-(1,280 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                                79  
-    -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000014.tmp saved as .dta format
-(67 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000015.tmp saved as .dta format
-(23 observations deleted)
-(672 real changes made)
-(672 real changes made)
-(672 real changes made)
-(672 real changes made)
-(672 real changes made)
-(672 real changes made)
-(672 real changes made)
-(672 real changes made)
-(672 real changes made)
-(636 observations deleted)
-
-  M4 NILs and their 3 closest never-exposed NILs (2014 composition):
-
-  +----------------------+
-  | nt   nil        dist |
-  |----------------------|
-  |  6    27   .37577088 |
-  |  6    10    1.946534 |
-  |  6     9   2.6717396 |
-  |----------------------|
-  | 21    69   1.4511158 |
-  | 21    27   2.0564082 |
-  | 21    12   2.0933962 |
-  |----------------------|
-  | 22    12   .82138662 |
-  | 22    28   1.4518402 |
-  | 22    70   1.9284186 |
-  |----------------------|
-  | 24    78   1.8409921 |
-  | 24    20   3.2387665 |
-  | 24    36   3.7048254 |
-  |----------------------|
-  | 25    12   .72345433 |
-  | 25    28   1.4089064 |
-  | 25    70    1.409987 |
-  |----------------------|
-  | 26    67   1.1564498 |
-  | 26    58   2.3673634 |
-  | 26    12   2.5954052 |
-  |----------------------|
-  | 48    14   .29624716 |
-  | 48    56   .73087104 |
-  | 48    18   .92463992 |
-  |----------------------|
-  | 49    13   .36553052 |
-  | 49    42   .64711579 |
-  | 49    35   .74328374 |
-  |----------------------|
-  | 50    67   1.5366276 |
-  | 50    58   1.6539707 |
-  | 50    70   3.0540464 |
-  |----------------------|
-  | 51    58   1.1868908 |
-  | 51    67   1.6031409 |
-  | 51    68   2.9818293 |
-  |----------------------|
-  | 52    18    .8686962 |
-  | 52    67   1.5520543 |
-  | 52    66   2.4510238 |
-  |----------------------|
-  | 53    14   .61934078 |
-  | 53    56    1.116771 |
-  | 53    81   1.1449975 |
-  +----------------------+
-
-Duplicates in terms of all variables
-
-(15 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000016.tmp saved as .dta format
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,003
-        from master                     1,003  
-        from using                          0  
-
-    Matched                               357  
-    -----------------------------------------
-(357 real changes made)
-(1,280 observations deleted)
-
-                      role |      Freq.     Percent        Cum.
----------------------------+-----------------------------------
-                  excluded |         11       13.75       13.75
-             never exposed |         36       45.00       58.75
-   never exposed (matched) |         21       26.25       85.00
-              opening 2023 |          5        6.25       91.25
-              opening 2025 |          7        8.75      100.00
----------------------------+-----------------------------------
-                     Total |         80      100.00
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_nil_panel_r800.dta saved
   -> (1) rents, matched + not-yet-treated [lnR]: estimate  -0.0535 [95% CI -0.1583,  0.0514]  perm. p = 0.378   placebo   0.0072  perm. p = 0.886   treated 3  n
 > ever-exposed controls 6   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(2): 2023S1-2026S1 (7); g2025S1(1): 2025S1-2026S1 (3);
@@ -5363,15 +4456,9 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
   -> (4) prices, matched + not-yet-treated [lnP]: estimate  -0.0237 [95% CI -0.0835,  0.0360]  perm. p = 0.512   placebo  -0.0440  perm. p = 0.278   treated 3  
 > never-exposed controls 6   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(2): 2023S1-2026S1 (7); g2025S1(1): 2025S1-2026S1 (3);
-  -> (5) out-migration, all never-exposed NILs [r_ac]: estimate  -3.2313 [95% CI -7.4435,  0.9810]  perm. p = 0.108   placebo  -0.3815  perm. p = 0.788   treate
-> d 12  never-exposed controls 57   periods 2012-2024
-     post-opening periods by group: g2023(5): 2023-2024 (2); g2025(7): no post period;
-  -> (6) out-migration, matched NILs [r_ac]: estimate  -3.5073 [95% CI -5.8414, -1.1731]  perm. p = 0.008   placebo  -1.1826  perm. p = 0.220   treated 12  neve
-> r-exposed controls 21   periods 2012-2024
-     post-opening periods by group: g2023(5): 2023-2024 (2); g2025(7): no post period;
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000r.tmp saved as .dta format
-(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp not found)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000j.tmp saved as .dta format
+(file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000i.tmp not found)
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000i.tmp saved as .dta format
 
   --- variant r1000: catchment 1000 m, threshold 0.20 ---
 (6 vars, 130 obs)
@@ -5389,23 +4476,16 @@ lat: all characters numeric; replaced as double
 (239,111 missing values generated)
 (239,111 missing values generated)
 (239,111 missing values generated)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000t.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000l.tmp saved as .dta format
 (749 observations deleted)
 (41 missing values generated)
 (1 real change made)
 (1 real change made)
 (3 real changes made)
 (20 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000u.tmp saved as .dta format
-(678 observations deleted)
-(88 missing values generated)
-(2 real changes made)
-(1 real change made)
-(6 real changes made)
-(59 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000v.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000m.tmp saved as .dta format
 (1,144 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000w.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000n.tmp saved as .dta format
 (783 observations deleted)
 (variable nil was byte, now double to accommodate using data's values)
 
@@ -5414,7 +4494,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000w.tmp saved as .dta forma
     Not matched                             0
     Matched                           238,328  
     -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000x.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000o.tmp saved as .dta format
 (0 observations deleted)
 (4 missing values generated)
 (4 missing values generated)
@@ -5432,9 +4512,9 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000x.tmp saved as .dta forma
     Matched                               888  
     -----------------------------------------
 (851 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000011.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000q.tmp saved as .dta format
 (33 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000012.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000r.tmp saved as .dta format
 (21 observations deleted)
 (64 real changes made)
 (64 real changes made)
@@ -5469,7 +4549,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000012.tmp saved as .dta forma
 Duplicates in terms of all variables
 
 (4 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000013.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000s.tmp saved as .dta format
 
     Result                      Number of obs
     -----------------------------------------
@@ -5531,111 +4611,6 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000013.tmp saved as .dta forma
   +-----------------------------------------------------------------------------------------------------------------------------------------------+
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/tables/m4_zone_groups_r1000.csv saved
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_zone_panel_r1000.dta saved
-(variable year was int, now double to accommodate using data's values)
-(variable nil was byte, now double to accommodate using data's values)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,143
-        from master                     1,143  
-        from using                          0  
-
-    Matched                             1,227  
-    -----------------------------------------
-(879 observations deleted)
-(131 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                             1,360  
-    -----------------------------------------
-(1,280 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                                79  
-    -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000016.tmp saved as .dta format
-(71 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000017.tmp saved as .dta format
-(26 observations deleted)
-(424 real changes made)
-(424 real changes made)
-(424 real changes made)
-(424 real changes made)
-(424 real changes made)
-(424 real changes made)
-(424 real changes made)
-(424 real changes made)
-(424 real changes made)
-(400 observations deleted)
-
-  M4 NILs and their 3 closest never-exposed NILs (2014 composition):
-
-  +----------------------+
-  | nt   nil        dist |
-  |----------------------|
-  | 22    12   .82138662 |
-  | 22    70   1.9284186 |
-  | 22    43   2.1920218 |
-  |----------------------|
-  | 24    78   1.8409921 |
-  | 24    20   3.2387665 |
-  | 24    36   3.7048254 |
-  |----------------------|
-  | 25    12   .72345433 |
-  | 25    70    1.409987 |
-  | 25    18   2.0076497 |
-  |----------------------|
-  | 26    67   1.1564498 |
-  | 26    58   2.3673634 |
-  | 26    12   2.5954052 |
-  |----------------------|
-  | 29    77   1.4974626 |
-  | 29    19   1.7739349 |
-  | 29    79   1.8682491 |
-  |----------------------|
-  | 30    14   .37973674 |
-  | 30    81   1.3169819 |
-  | 30    55   1.4789006 |
-  |----------------------|
-  | 48    14   .29624716 |
-  | 48    56   .73087104 |
-  | 48    18   .92463992 |
-  |----------------------|
-  | 49    13   .36553052 |
-  | 49    42   .64711579 |
-  | 49    35   .74328374 |
-  +----------------------+
-
-Duplicates in terms of all variables
-
-(5 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000018.tmp saved as .dta format
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,037
-        from master                     1,037  
-        from using                          0  
-
-    Matched                               323  
-    -----------------------------------------
-(323 real changes made)
-(1,280 observations deleted)
-
-                      role |      Freq.     Percent        Cum.
----------------------------+-----------------------------------
-                  excluded |         18       22.50       22.50
-             never exposed |         35       43.75       66.25
-   never exposed (matched) |         19       23.75       90.00
-              opening 2023 |          6        7.50       97.50
-              opening 2025 |          2        2.50      100.00
----------------------------+-----------------------------------
-                     Total |         80      100.00
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_nil_panel_r1000.dta saved
   -> (1) rents, matched + not-yet-treated [lnR]: estimate  -0.0135 [95% CI -0.1174,  0.0904]  perm. p = 0.830   placebo   0.0133  perm. p = 0.772   treated 4  n
 > ever-exposed controls 8   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(3): 2023S1-2026S1 (7); g2025S1(1): 2025S1-2026S1 (3);
@@ -5645,14 +4620,8 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
   -> (4) prices, matched + not-yet-treated [lnP]: estimate  -0.0391 [95% CI -0.1110,  0.0328]  perm. p = 0.354   placebo  -0.0375  perm. p = 0.338   treated 4  
 > never-exposed controls 8   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(3): 2023S1-2026S1 (7); g2025S1(1): 2025S1-2026S1 (3);
-  -> (5) out-migration, all never-exposed NILs [r_ac]: estimate  -1.7163 [95% CI -5.1085,  1.6759]  perm. p = 0.308   placebo  -0.2833  perm. p = 0.832   treate
-> d 8  never-exposed controls 54   periods 2012-2024
-     post-opening periods by group: g2023(6): 2023-2024 (2); g2025(2): no post period;
-  -> (6) out-migration, matched NILs [r_ac]: estimate  -2.5842 [95% CI -5.1397, -0.0287]  perm. p = 0.052   placebo  -0.4156  perm. p = 0.640   treated 8  never
-> -exposed controls 19   periods 2012-2024
-     post-opening periods by group: g2023(6): 2023-2024 (2); g2025(2): no post period;
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000t.tmp saved as .dta format
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000l.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000i.tmp saved as .dta format
 
   --- variant t10: catchment 500 m, threshold 0.10 ---
 (6 vars, 130 obs)
@@ -5670,23 +4639,16 @@ lat: all characters numeric; replaced as double
 (239,111 missing values generated)
 (239,111 missing values generated)
 (239,111 missing values generated)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000v.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000n.tmp saved as .dta format
 (749 observations deleted)
 (41 missing values generated)
 (8 real changes made)
 (1 real change made)
 (1 real change made)
 (24 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000w.tmp saved as .dta format
-(678 observations deleted)
-(88 missing values generated)
-(7 real changes made)
-(1 real change made)
-(5 real changes made)
-(68 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000x.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000o.tmp saved as .dta format
 (1,144 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000010.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000p.tmp saved as .dta format
 (783 observations deleted)
 (variable nil was byte, now double to accommodate using data's values)
 
@@ -5695,7 +4657,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000010.tmp saved as .dta forma
     Not matched                             0
     Matched                           238,328  
     -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000011.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000q.tmp saved as .dta format
 (0 observations deleted)
 (4 missing values generated)
 (4 missing values generated)
@@ -5713,9 +4675,9 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000011.tmp saved as .dta forma
     Matched                               888  
     -----------------------------------------
 (851 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000013.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000s.tmp saved as .dta format
 (27 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000014.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000t.tmp saved as .dta format
 (17 observations deleted)
 (200 real changes made)
 (200 real changes made)
@@ -5774,7 +4736,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000014.tmp saved as .dta forma
 Duplicates in terms of all variables
 
 (20 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000015.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000u.tmp saved as .dta format
 
     Result                      Number of obs
     -----------------------------------------
@@ -5836,127 +4798,6 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000015.tmp saved as .dta forma
   +-----------------------------------------------------------------------------------------------------------------------------------------------+
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/tables/m4_zone_groups_t10.csv saved
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_zone_panel_t10.dta saved
-(variable year was int, now double to accommodate using data's values)
-(variable nil was byte, now double to accommodate using data's values)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,143
-        from master                     1,143  
-        from using                          0  
-
-    Matched                             1,227  
-    -----------------------------------------
-(879 observations deleted)
-(131 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                             1,360  
-    -----------------------------------------
-(1,280 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                                79  
-    -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000018.tmp saved as .dta format
-(67 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000019.tmp saved as .dta format
-(20 observations deleted)
-(708 real changes made)
-(708 real changes made)
-(708 real changes made)
-(708 real changes made)
-(708 real changes made)
-(708 real changes made)
-(708 real changes made)
-(708 real changes made)
-(708 real changes made)
-(672 observations deleted)
-
-  M4 NILs and their 3 closest never-exposed NILs (2014 composition):
-
-  +----------------------+
-  | nt   nil        dist |
-  |----------------------|
-  |  6    27   .37577088 |
-  |  6    10    1.946534 |
-  |  6     9   2.6717396 |
-  |----------------------|
-  | 21    69   1.4511158 |
-  | 21    27   2.0564082 |
-  | 21    12   2.0933962 |
-  |----------------------|
-  | 22    12   .82138662 |
-  | 22    28   1.4518402 |
-  | 22    70   1.9284186 |
-  |----------------------|
-  | 24    78   1.8409921 |
-  | 24    20   3.2387665 |
-  | 24    36   3.7048254 |
-  |----------------------|
-  | 25    12   .72345433 |
-  | 25    28   1.4089064 |
-  | 25    70    1.409987 |
-  |----------------------|
-  | 26    67   1.1564498 |
-  | 26    58   2.3673634 |
-  | 26    12   2.5954052 |
-  |----------------------|
-  | 48    14   .29624716 |
-  | 48    56   .73087104 |
-  | 48    18   .92463992 |
-  |----------------------|
-  | 49    13   .36553052 |
-  | 49    42   .64711579 |
-  | 49    35   .74328374 |
-  |----------------------|
-  | 50    67   1.5366276 |
-  | 50    58   1.6539707 |
-  | 50    70   3.0540464 |
-  |----------------------|
-  | 51    58   1.1868908 |
-  | 51    67   1.6031409 |
-  | 51     2    2.093987 |
-  |----------------------|
-  | 52    18    .8686962 |
-  | 52    67   1.5520543 |
-  | 52    66   2.4510238 |
-  |----------------------|
-  | 53    14   .61934078 |
-  | 53    56    1.116771 |
-  | 53    81   1.1449975 |
-  +----------------------+
-
-Duplicates in terms of all variables
-
-(15 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00001a.tmp saved as .dta format
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,003
-        from master                     1,003  
-        from using                          0  
-
-    Matched                               357  
-    -----------------------------------------
-(357 real changes made)
-(1,280 observations deleted)
-
-                      role |      Freq.     Percent        Cum.
----------------------------+-----------------------------------
-                  excluded |          8       10.00       10.00
-             never exposed |         39       48.75       58.75
-   never exposed (matched) |         21       26.25       85.00
-              opening 2023 |          5        6.25       91.25
-              opening 2025 |          7        8.75      100.00
----------------------------+-----------------------------------
-                     Total |         80      100.00
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_nil_panel_t10.dta saved
   -> (1) rents, matched + not-yet-treated [lnR]: estimate  -0.0473 [95% CI -0.0895, -0.0050]  perm. p = 0.028   placebo   0.0299  perm. p = 0.362   treated 10  
 > never-exposed controls 10   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(1): 2023S1-2026S1 (7); g2023S2(1): 2023S2-2026S1 (6); g2025S1(8): 2025S1-2026S1 (3);
@@ -5966,14 +4807,8 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
   -> (4) prices, matched + not-yet-treated [lnP]: estimate  -0.0227 [95% CI -0.0585,  0.0130]  perm. p = 0.240   placebo   0.0057  perm. p = 0.808   treated 10 
 >  never-exposed controls 10   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(1): 2023S1-2026S1 (7); g2023S2(1): 2023S2-2026S1 (6); g2025S1(8): 2025S1-2026S1 (3);
-  -> (5) out-migration, all never-exposed NILs [r_ac]: estimate  -3.2979 [95% CI -6.9518,  0.3559]  perm. p = 0.084   placebo  -0.4730  perm. p = 0.752   treate
-> d 12  never-exposed controls 60   periods 2012-2024
-     post-opening periods by group: g2023(5): 2023-2024 (2); g2025(7): no post period;
-  -> (6) out-migration, matched NILs [r_ac]: estimate  -3.5589 [95% CI -5.9536, -1.1641]  perm. p = 0.012   placebo  -1.1815  perm. p = 0.240   treated 12  neve
-> r-exposed controls 21   periods 2012-2024
-     post-opening periods by group: g2023(5): 2023-2024 (2); g2025(7): no post period;
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000v.tmp saved as .dta format
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000n.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000i.tmp saved as .dta format
 
   --- variant t30: catchment 500 m, threshold 0.30 ---
 (6 vars, 130 obs)
@@ -5991,23 +4826,16 @@ lat: all characters numeric; replaced as double
 (239,111 missing values generated)
 (239,111 missing values generated)
 (239,111 missing values generated)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000x.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000p.tmp saved as .dta format
 (749 observations deleted)
 (41 missing values generated)
 (1 real change made)
 (0 real changes made)
 (1 real change made)
 (24 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000010.tmp saved as .dta format
-(678 observations deleted)
-(88 missing values generated)
-(4 real changes made)
-(0 real changes made)
-(1 real change made)
-(68 real changes made)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000011.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000q.tmp saved as .dta format
 (1,144 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000012.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000r.tmp saved as .dta format
 (783 observations deleted)
 (variable nil was byte, now double to accommodate using data's values)
 
@@ -6016,7 +4844,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000012.tmp saved as .dta forma
     Not matched                             0
     Matched                           238,328  
     -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000013.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000s.tmp saved as .dta format
 (0 observations deleted)
 (4 missing values generated)
 (4 missing values generated)
@@ -6034,9 +4862,9 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000013.tmp saved as .dta forma
     Matched                               888  
     -----------------------------------------
 (851 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000015.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000u.tmp saved as .dta format
 (35 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000016.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000v.tmp saved as .dta format
 (17 observations deleted)
 (40 real changes made)
 (40 real changes made)
@@ -6063,7 +4891,7 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000016.tmp saved as .dta forma
 Duplicates in terms of all variables
 
 (1 observation deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000017.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000w.tmp saved as .dta format
 
     Result                      Number of obs
     -----------------------------------------
@@ -6125,99 +4953,6 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_000017.tmp saved as .dta forma
   +-----------------------------------------------------------------------------------------------------------------------------------------------+
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/tables/m4_zone_groups_t30.csv saved
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_zone_panel_t30.dta saved
-(variable year was int, now double to accommodate using data's values)
-(variable nil was byte, now double to accommodate using data's values)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,143
-        from master                     1,143  
-        from using                          0  
-
-    Matched                             1,227  
-    -----------------------------------------
-(879 observations deleted)
-(131 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                             1,360  
-    -----------------------------------------
-(1,280 observations deleted)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                                79  
-    -----------------------------------------
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00001a.tmp saved as .dta format
-(74 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00001b.tmp saved as .dta format
-(20 observations deleted)
-(295 real changes made)
-(295 real changes made)
-(295 real changes made)
-(295 real changes made)
-(295 real changes made)
-(295 real changes made)
-(295 real changes made)
-(295 real changes made)
-(295 real changes made)
-(280 observations deleted)
-
-  M4 NILs and their 3 closest never-exposed NILs (2014 composition):
-
-  +----------------------+
-  | nt   nil        dist |
-  |----------------------|
-  |  6    27   .37577088 |
-  |  6    10    1.946534 |
-  |  6     9   2.6717396 |
-  |----------------------|
-  | 25    12   .72345433 |
-  | 25    28   1.4089064 |
-  | 25    70    1.409987 |
-  |----------------------|
-  | 49    13   .36553052 |
-  | 49    42   .64711579 |
-  | 49    35   .74328374 |
-  |----------------------|
-  | 50    67   1.5366276 |
-  | 50    58   1.6539707 |
-  | 50    70   3.0540464 |
-  |----------------------|
-  | 51    58   1.1868908 |
-  | 51    67   1.6031409 |
-  | 51     2    2.093987 |
-  +----------------------+
-
-Duplicates in terms of all variables
-
-(3 observations deleted)
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00001c.tmp saved as .dta format
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         1,156
-        from master                     1,156  
-        from using                          0  
-
-    Matched                               204  
-    -----------------------------------------
-(204 real changes made)
-(1,280 observations deleted)
-
-                      role |      Freq.     Percent        Cum.
----------------------------+-----------------------------------
-                  excluded |         15       18.75       18.75
-             never exposed |         48       60.00       78.75
-   never exposed (matched) |         12       15.00       93.75
-              opening 2023 |          1        1.25       95.00
-              opening 2025 |          4        5.00      100.00
----------------------------+-----------------------------------
-                     Total |         80      100.00
-file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/work/m4_nil_panel_t30.dta saved
   -> (1) rents, matched + not-yet-treated [lnR]: estimate  -0.0434 [95% CI -0.1150,  0.0282]  perm. p = 0.318   placebo   0.0014  perm. p = 0.916   treated 2  n
 > ever-exposed controls 5   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(1): 2023S1-2026S1 (7); g2025S1(1): 2025S1-2026S1 (3);
@@ -6227,14 +4962,8 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
   -> (4) prices, matched + not-yet-treated [lnP]: estimate  -0.0483 [95% CI -0.1540,  0.0574]  perm. p = 0.196   placebo  -0.0535  perm. p = 0.342   treated 2  
 > never-exposed controls 5   periods 2014S2-2026S1
      post-opening periods by group: g2023S1(1): 2023S1-2026S1 (7); g2025S1(1): 2025S1-2026S1 (3);
-  -> (5) out-migration, all never-exposed NILs [r_ac]: estimate  -2.0944 [95% CI -9.6887,  5.5000]  perm. p = 0.364   placebo   0.4019  perm. p = 0.756   treate
-> d 5  never-exposed controls 60   periods 2012-2024
-     post-opening periods by group: g2023(1): 2023-2024 (2); g2025(4): no post period;
-  -> (6) out-migration, matched NILs [r_ac]: estimate  -2.1550 [95% CI -6.0429,  1.7328]  perm. p = 0.236   placebo  -0.6322  perm. p = 0.560   treated 5  never
-> -exposed controls 12   periods 2012-2024
-     post-opening periods by group: g2023(1): 2023-2024 (2); g2025(4): no post period;
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000x.tmp saved as .dta format
-file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000p.tmp saved as .dta format
+file C:\Users\SALVAT~1\AppData\Local\Temp\ST_824c_00000i.tmp saved as .dta format
 
 . * back to the main definition
 . global M4_RADIUS 500
@@ -6244,7 +4973,6 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp saved as .dta forma
 . use `var_acc', clear
 
 . gen double att_pct = 100*(exp(att) - 1) if inlist(outcome, "lnR", "lnP")
-(8 missing values generated)
 
 . format att pre %8.4f
 
@@ -6258,26 +4986,18 @@ file C:\Users\SALVAT~1\AppData\Local\Temp\ST_85f4_00000q.tmp saved as .dta forma
   |     t30             (1) rents, matched + not-yet-treated       lnR   -0.0434      -4.2     .318    2    5 |
   |     t30   (2) rents, all never-exposed + not-yet-treated       lnR   -0.0455      -4.4     .498    2   20 |
   |     t30            (4) prices, matched + not-yet-treated       lnP   -0.0483      -4.7     .196    2    5 |
-  |     t30        (5) out-migration, all never-exposed NILs      r_ac   -2.0944         .     .364    5   60 |
-  |     t30                  (6) out-migration, matched NILs      r_ac   -2.1550         .     .236    5   12 |
   |-----------------------------------------------------------------------------------------------------------|
   |     t10             (1) rents, matched + not-yet-treated       lnR   -0.0473      -4.6     .028   10   10 |
   |     t10   (2) rents, all never-exposed + not-yet-treated       lnR   -0.0419      -4.1     .034   10   20 |
   |     t10            (4) prices, matched + not-yet-treated       lnP   -0.0227      -2.2      .24   10   10 |
-  |     t10        (5) out-migration, all never-exposed NILs      r_ac   -3.2979         .     .084   12   60 |
-  |     t10                  (6) out-migration, matched NILs      r_ac   -3.5589         .     .012   12   21 |
   |-----------------------------------------------------------------------------------------------------------|
   |   r1000             (1) rents, matched + not-yet-treated       lnR   -0.0135      -1.3      .83    4    8 |
   |   r1000   (2) rents, all never-exposed + not-yet-treated       lnR   -0.0064      -0.6     .916    4   16 |
   |   r1000            (4) prices, matched + not-yet-treated       lnP   -0.0391      -3.8     .354    4    8 |
-  |   r1000        (5) out-migration, all never-exposed NILs      r_ac   -1.7163         .     .308    8   54 |
-  |   r1000                  (6) out-migration, matched NILs      r_ac   -2.5842         .     .052    8   19 |
   |-----------------------------------------------------------------------------------------------------------|
   |    r800             (1) rents, matched + not-yet-treated       lnR   -0.0535      -5.2     .378    3    6 |
   |    r800   (2) rents, all never-exposed + not-yet-treated       lnR   -0.0607      -5.9     .248    3   16 |
   |    r800            (4) prices, matched + not-yet-treated       lnP   -0.0237      -2.3     .512    3    6 |
-  |    r800        (5) out-migration, all never-exposed NILs      r_ac   -3.2313         .     .108   12   57 |
-  |    r800                  (6) out-migration, matched NILs      r_ac   -3.5073         .     .008   12   21 |
   +-----------------------------------------------------------------------------------------------------------+
 
 . export delimited using "$TAB/m4_treatment_variants.csv", replace
@@ -6333,17 +5053,8 @@ C7 - REFERENCE PERIOD AND OPENING SEMESTER
 > ted 5  never-exposed controls 6   periods 2014S2-2026S1
      post-opening periods by group: g2022S2(1): 2022S2-2026S1 (8); g2024S2(4): 2024S2-2026S1 (4);
 
-. use "$WORK/m4_nil_panel.dta", clear
-
-. m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nilm) step(1) tmax(2024) prewin(8) ///
->     spec("out-migration (6): reference g-2") perms($P_NIL) gap(2)
-  -> out-migration (6): reference g-2 [r_ac]: estimate  -0.9632 [95% CI -3.7916,  1.8652]  perm. p = 0.508   placebo   0.1931  perm. p = 0.812   treated 8  neve
-> r-exposed controls 14   periods 2012-2024
-     post-opening periods by group: g2023(3): 2023-2024 (2); g2025(5): no post period;
-
 . frame m4cs {
 .     gen double att_pct = 100*(exp(att) - 1) if inlist(outcome, "lnR", "lnP")
-(1 missing value generated)
 .     format att ci_lo ci_hi pre %8.4f
 .     format att_pct %6.1f
 .     list spec outcome att att_pct p_perm nT nC, noobs sep(0) abbrev(10)
@@ -6355,7 +5066,6 @@ C7 - REFERENCE PERIOD AND OPENING SEMESTER
   |                       lnP (1): reference g-2       lnP    0.0045       0.5     .945    5    6 |
   | lnR (1): treatment from the opening semester       lnR   -0.0355      -3.5     .453    5    6 |
   | lnP (1): treatment from the opening semester       lnP    0.0076       0.8     .856    5    6 |
-  |             out-migration (6): reference g-2      r_ac   -0.9632         .     .508    8   14 |
   +-----------------------------------------------------------------------------------------------+
 .     export delimited using "$TAB/m4_reference_period.csv", replace
 file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/tables/m4_reference_period.csv saved
@@ -6364,8 +5074,6 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . pnrow 1 "C7" "Reference g-2, log rent" pct
 
 . pnrow 3 "C7" "Treatment from opening semester, log rent" pct
-
-. pnrow 5 "C7" "Reference g-2, out-migration (6)" ""
 
 . 
 . *------------------------------------------------------------------------------*
@@ -6763,18 +5471,6 @@ D - NUMBERS QUOTED IN THE PAPER
   |   C2                                       (4) Sale prices: permutation p        0.2700 |
   |   C2                                 (4) Sale prices: pre-opening placebo       -0.0100 |
   |   C2                               (4) Sale prices: placebo permutation p        0.8320 |
-  |   C2                  (5) Out-migration, all never-exposed NILs: estimate       -2.0340 |
-  |   C2        (5) Out-migration, all never-exposed NILs: approx. 95% CI low       -6.4703 |
-  |   C2       (5) Out-migration, all never-exposed NILs: approx. 95% CI high        2.4022 |
-  |   C2             (5) Out-migration, all never-exposed NILs: permutation p        0.2740 |
-  |   C2       (5) Out-migration, all never-exposed NILs: pre-opening placebo       -0.2604 |
-  |   C2     (5) Out-migration, all never-exposed NILs: placebo permutation p        0.8760 |
-  |   C2                            (6) Out-migration, matched NILs: estimate       -2.3877 |
-  |   C2                  (6) Out-migration, matched NILs: approx. 95% CI low       -4.9291 |
-  |   C2                 (6) Out-migration, matched NILs: approx. 95% CI high        0.1537 |
-  |   C2                       (6) Out-migration, matched NILs: permutation p        0.0600 |
-  |   C2                 (6) Out-migration, matched NILs: pre-opening placebo       -1.1850 |
-  |   C2               (6) Out-migration, matched NILs: placebo permutation p        0.1140 |
   |   C3                  (1) matched + not-yet-treated: exact 95% CI low (%)       -9.7477 |
   |   C3                 (1) matched + not-yet-treated: exact 95% CI high (%)        2.2492 |
   |   C3        (2) all never-exposed + not-yet-treated: exact 95% CI low (%)       -9.5321 |
@@ -6792,8 +5488,8 @@ D - NUMBERS QUOTED IN THE PAPER
   |   C4                                    (1) MDE, sample ending 2025S2 (%)        8.6935 |
   |   C5                                   Leave one out: lowest estimate (%)       -5.5852 |
   |   C5                                  Leave one out: highest estimate (%)       -3.5525 |
-  |   C5                                              Leave one out: lowest p        0.0360 |
-  |   C5                                             Leave one out: highest p        0.2670 |
+  |   C5                                              Leave one out: lowest p        0.0450 |
+  |   C5                                             Leave one out: highest p        0.2530 |
   |   C6                              Catchment 800 m, log rent: estimate (%)       -5.2056 |
   |   C6                    Catchment 800 m, log rent: approx. 95% CI low (%)      -14.6414 |
   |   C6                   Catchment 800 m, log rent: approx. 95% CI high (%)        5.2731 |
@@ -6801,12 +5497,6 @@ D - NUMBERS QUOTED IN THE PAPER
   |   C6                       Catchment 800 m, log rent: pre-opening placebo        0.0072 |
   |   C6                     Catchment 800 m, log rent: placebo permutation p        0.8860 |
   |   C6                                       Catchment 800 m: treated zones        3.0000 |
-  |   C6                         Catchment 800 m, out-migration (6): estimate       -3.5073 |
-  |   C6               Catchment 800 m, out-migration (6): approx. 95% CI low       -5.8414 |
-  |   C6              Catchment 800 m, out-migration (6): approx. 95% CI high       -1.1731 |
-  |   C6                    Catchment 800 m, out-migration (6): permutation p        0.0080 |
-  |   C6              Catchment 800 m, out-migration (6): pre-opening placebo       -1.1826 |
-  |   C6            Catchment 800 m, out-migration (6): placebo permutation p        0.2200 |
   |   C6                            Catchment 1,000 m, log rent: estimate (%)       -1.3391 |
   |   C6                  Catchment 1,000 m, log rent: approx. 95% CI low (%)      -11.0737 |
   |   C6                 Catchment 1,000 m, log rent: approx. 95% CI high (%)        9.4610 |
@@ -6814,12 +5504,6 @@ D - NUMBERS QUOTED IN THE PAPER
   |   C6                     Catchment 1,000 m, log rent: pre-opening placebo        0.0133 |
   |   C6                   Catchment 1,000 m, log rent: placebo permutation p        0.7720 |
   |   C6                                     Catchment 1,000 m: treated zones        4.0000 |
-  |   C6                       Catchment 1,000 m, out-migration (6): estimate       -2.5842 |
-  |   C6             Catchment 1,000 m, out-migration (6): approx. 95% CI low       -5.1397 |
-  |   C6            Catchment 1,000 m, out-migration (6): approx. 95% CI high       -0.0287 |
-  |   C6                  Catchment 1,000 m, out-migration (6): permutation p        0.0520 |
-  |   C6            Catchment 1,000 m, out-migration (6): pre-opening placebo       -0.4156 |
-  |   C6          Catchment 1,000 m, out-migration (6): placebo permutation p        0.6400 |
   |   C6                                Threshold 10%, log rent: estimate (%)       -4.6181 |
   |   C6                      Threshold 10%, log rent: approx. 95% CI low (%)       -8.5624 |
   |   C6                     Threshold 10%, log rent: approx. 95% CI high (%)       -0.5036 |
@@ -6827,12 +5511,6 @@ D - NUMBERS QUOTED IN THE PAPER
   |   C6                         Threshold 10%, log rent: pre-opening placebo        0.0299 |
   |   C6                       Threshold 10%, log rent: placebo permutation p        0.3620 |
   |   C6                                         Threshold 10%: treated zones       10.0000 |
-  |   C6                           Threshold 10%, out-migration (6): estimate       -3.5589 |
-  |   C6                 Threshold 10%, out-migration (6): approx. 95% CI low       -5.9536 |
-  |   C6                Threshold 10%, out-migration (6): approx. 95% CI high       -1.1641 |
-  |   C6                      Threshold 10%, out-migration (6): permutation p        0.0120 |
-  |   C6                Threshold 10%, out-migration (6): pre-opening placebo       -1.1815 |
-  |   C6              Threshold 10%, out-migration (6): placebo permutation p        0.2400 |
   |   C6                                Threshold 30%, log rent: estimate (%)       -4.2473 |
   |   C6                      Threshold 30%, log rent: approx. 95% CI low (%)      -10.8660 |
   |   C6                     Threshold 30%, log rent: approx. 95% CI high (%)        2.8628 |
@@ -6840,12 +5518,6 @@ D - NUMBERS QUOTED IN THE PAPER
   |   C6                         Threshold 30%, log rent: pre-opening placebo        0.0014 |
   |   C6                       Threshold 30%, log rent: placebo permutation p        0.9160 |
   |   C6                                         Threshold 30%: treated zones        2.0000 |
-  |   C6                           Threshold 30%, out-migration (6): estimate       -2.1550 |
-  |   C6                 Threshold 30%, out-migration (6): approx. 95% CI low       -6.0429 |
-  |   C6                Threshold 30%, out-migration (6): approx. 95% CI high        1.7328 |
-  |   C6                      Threshold 30%, out-migration (6): permutation p        0.2360 |
-  |   C6                Threshold 30%, out-migration (6): pre-opening placebo       -0.6322 |
-  |   C6              Threshold 30%, out-migration (6): placebo permutation p        0.5600 |
   |   C7                                Reference g-2, log rent: estimate (%)       -4.3744 |
   |   C7                      Reference g-2, log rent: approx. 95% CI low (%)      -13.3448 |
   |   C7                     Reference g-2, log rent: approx. 95% CI high (%)        5.5245 |
@@ -6858,12 +5530,6 @@ D - NUMBERS QUOTED IN THE PAPER
   |   C7             Treatment from opening semester, log rent: permutation p        0.4530 |
   |   C7       Treatment from opening semester, log rent: pre-opening placebo        0.0397 |
   |   C7     Treatment from opening semester, log rent: placebo permutation p        0.2100 |
-  |   C7                           Reference g-2, out-migration (6): estimate       -0.9632 |
-  |   C7                 Reference g-2, out-migration (6): approx. 95% CI low       -3.7916 |
-  |   C7                Reference g-2, out-migration (6): approx. 95% CI high        1.8652 |
-  |   C7                      Reference g-2, out-migration (6): permutation p        0.5080 |
-  |   C7                Reference g-2, out-migration (6): pre-opening placebo        0.1931 |
-  |   C7              Reference g-2, out-migration (6): placebo permutation p        0.8120 |
   |   C8                                                   sdid: estimate (%)       -3.8036 |
   |   C8                                                 sdid: 95% CI low (%)      -10.1795 |
   |   C8                                                sdid: 95% CI high (%)        3.0249 |
@@ -6890,11 +5556,11 @@ file C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/rep
 . 
 . di as txt _n "End: `c(current_date)' `c(current_time)'"
 
-End: 29 Nov 2026 13:39:36
+End: 29 Nov 2026 16:08:03
 
 . log close repl
       name:  repl
        log:  C:/Users/Salvatore/Downloads/milano_housing_stata/milano_housing/output/replication/replication.log
   log type:  text
- closed on:  29 Nov 2026, 13:39:36
+ closed on:  29 Nov 2026, 16:08:03
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

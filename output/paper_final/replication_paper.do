@@ -7,9 +7,9 @@
 *  This single do-file reproduces, step by step and in the order of the
 *  analysis, every number, table and figure reported in the paper and in its
 *  Appendix (Supporting Information). It is assembled from the modules used
-*  during the project (code/02, 03, 03b, 03c, 05, 07b, 10a, 18, 18b, 20, 19,
-*  19b, 19e, 19g, 19h and the program files netinc_program.do and
-*  m4_programs.do), keeping only the parts that feed the paper. The estimation
+*  during the project (code/02, 03, 07b, 10a, 18, 18b, 19, 19b, 19e, 19g,
+*  19h and the program files netinc_program.do and m4_programs.do),
+*  keeping only the parts that feed the paper. The estimation
 *  code is the same as in those modules. Permutation draws are made fully
 *  reproducible here (fixed seed and fixed row order before every draw, see
 *  C0), so running this file always gives the same p-values and intervals.
@@ -45,8 +45,8 @@
 *  INPUTS (never modified)
 *   data/raw  Comune di Milano open data and OMI quotations (CSV)
 *   data/geo  boundaries: CAP polygons (shapefile, used only as the municipal
-*             boundary for the point grid), OMI zones 2025, NILs (current and
-*             2012) converted from GeoJSON to CSV by code/aux_geo_to_stata.py
+*             boundary for the point grid), OMI zones 2025 and current NILs,
+*             converted from GeoJSON to CSV by code/aux_geo_to_stata.py
 *  OUTPUTS (all in output/replication)
 *   work/     intermediate .dta files
 *   tables/   one CSV per table of the paper, plus paper_numbers.csv with all
@@ -59,10 +59,7 @@
 *   PART A - DATA
 *    A1. OMI quotations (rents and sale prices by zone and semester)
 *    A2. Population registry by NIL (DS205)
-*    A3. Registered departures by reason (DS1600, DS1956, DS1596, DS1954)
-*    A4. Resident composition by NIL (DS27, DS1440, DS141, DS1943)
-*    A5. Geography: regular grid of points (~28 m) assigned to polygons
-*    A6. Education 2011 brought to current NIL boundaries
+*    A3. Geography: regular grid of points (~28 m) assigned to polygons
 *   PART B - AFFORDABILITY INDEX (Methods: Eqs. 1-3; Results; Appendix)
 *    B1. Median gross and net income of Milanese taxpayers (Eq. 2)
 *    B2. OMI rents mapped to NILs with grid weights (Eq. 1)
@@ -71,7 +68,7 @@
 *    B5. Alternative tax assumptions (Appendix table on tax assumptions)
 *   PART C - M4 DIFFERENCE-IN-DIFFERENCES (Eqs. 4-8; Results; Appendix)
 *    C0. Estimation programs (Callaway-Sant'Anna, permutations, power, SDID)
-*    C1. Treatment, matched controls and panels (zones and NILs)
+*    C1. Treatment, matched controls and zone panels
 *    C2. Main estimates: control groups, TWFE, other outcomes
 *    C3. Event study, permutation bands, exact CI (Fig. 3)
 *    C4. Statistical power (minimum detectable effect, Eq. 8)
@@ -373,211 +370,34 @@ getvar pop,     pattern("(^| )totale( |$)")
 getvar foreign, pattern("(^| )stranieri( |$)")
 getvar fam,     pattern("famiglie ?registrate ?in ?anagrafe") exclude("unipersonali|soli")
 getvar fam1,    pattern("unipersonali")
-getvar emig,    pattern("(^| )emigrati( |$)")
 getvar pop65,   pattern("65 ?e ?\+|(^|[^0-9])65e")
-keep year name nil pop foreign fam fam1 emig pop65
-tonum year nil pop foreign fam fam1 emig pop65
+keep year name nil pop foreign fam fam1 pop65
+tonum year nil pop foreign fam fam1 pop65
 replace name = ustrtrim(name)
 * rows without a NIL code (N.D.) are dropped
 drop if missing(nil) | upper(name) == "N.D."
 isid nil year
-xtset nil year
-gen double pop_lag    = L.pop                                     // residents in t-1
-gen double sh_a65     = pop65/pop   if pop > 0 & !missing(pop)    // share aged 65+
+gen double sh_a65    = pop65/pop   if pop > 0 & !missing(pop)    // share aged 65+
 gen double sh_foreign = foreign/pop if pop > 0 & !missing(pop)    // share of foreign citizens
 gen double sh_fam1    = fam1/fam    if fam > 0 & !missing(fam)    // share of single-person households
 sort nil year
 save "$WORK/ds205_nil_year.dta", replace
 
 *------------------------------------------------------------------------------*
-* A3. REGISTERED DEPARTURES BY REASON (outcome of the out-migration analysis)
-*     Departures (cancellazioni) 2004-2019 (DS1600) and 2020-2024 (DS1956);
-*     arrivals (iscrizioni) DS1596 and DS1954. The files only report the NIL
-*     name: the code is recovered from the DS205 names. Outcome:
-*       r_ac = 1000 x departures to other Italian municipalities / residents t-1
-*     (moves abroad and administrative removals are excluded).
-*------------------------------------------------------------------------------*
-di as txt _n "{hline 78}" _n "A3 - DEPARTURES BY REASON" _n "{hline 78}"
-* name key: lower case, letters and digits only
-capture program drop namekey
-program define namekey
-    args src dst
-    gen `dst' = ustrlower(ustrtrim(`src'))
-    replace `dst' = ustrregexra(`dst', "[^a-z0-9]", "")
-end
-use "$WORK/ds205_nil_year.dta", clear
-keep nil name
-namekey name k
-keep nil k
-duplicates drop
-duplicates drop k, force
-tempfile names
-save `names'
-
-local fc1 "$RAW/ds1600-popolazione-cancellazioni-evento-quartiere.csv"
-local fc2 "$RAW/ds1956_popolazione_cancellazioni_evento_quartiere.csv"
-local first 1
-tempfile acc
-foreach f in fc1 fc2 {
-    import delimited using "``f''", delimiters(";") varnames(1) stringcols(_all) ///
-        encoding("utf-8") clear
-    rename (*) (anno quartiere motivo genere cittadinanza n)
-    destring anno n, replace
-    if !`first' append using `acc'
-    save `acc', replace
-    local first 0
-}
-use `acc', clear
-* reason of departure: other Italian municipality / abroad / other (removals)
-gen str4 m = ""
-replace m = "ac"  if ustrregexm(ustrlower(motivo), "altro comune")
-replace m = "es"  if ustrregexm(ustrlower(motivo), "estero")
-replace m = "alt" if ustrlower(ustrtrim(motivo)) == "altro"
-assert m != ""
-namekey quartiere k
-merge m:1 k using `names', keep(match) nogen     // rows without a NIL (N.D.) are dropped
-* departures to other municipalities (0 if a NIL-year has only other reasons)
-gen double n_ac = n*(m == "ac")
-collapse (sum) canc_ac = n_ac, by(nil anno)
-rename anno year
-tempfile canc
-save `canc'
-use "$WORK/ds205_nil_year.dta", clear
-merge 1:1 nil year using `canc', keep(master match) nogen
-xtset nil year
-gen double r_ac = 1000*canc_ac/L.pop if L.pop > 0 & !missing(L.pop, canc_ac)
-label variable r_ac "Departures to other Italian municipalities per 1,000 residents t-1"
-sort nil year
-save "$WORK/ds205_nil_year.dta", replace
-
-*------------------------------------------------------------------------------*
-* A4. RESIDENT COMPOSITION BY NIL (used to match NILs in the M4 analysis)
-*     DS27: residents by NIL, age, citizenship (1999-2025)
-*     DS1440: households by NIL, age of the head and size
-*     DS141 + DS1943: births by NIL (2003-2020, 2021-2024)
-*------------------------------------------------------------------------------*
-di as txt _n "{hline 78}" _n "A4 - RESIDENT COMPOSITION (DS27, DS1440, BIRTHS)" _n "{hline 78}"
-* the DS27 CSV (157 MB) is above the GitHub limit, so the repository has only
-* the zip: if the CSV is not in data/raw, extract it into work/ (data/raw is
-* left untouched)
-global DS27 "$RAW/ds27_pop_sto_quartiere.csv"
-capture confirm file "$DS27"
-if _rc {
-    local here `"`c(pwd)'"'
-    quietly cd "$WORK"
-    unzipfile "$RAW/ds27_pop_sto_quartiere.zip", replace
-    quietly cd `"`here'"'
-    global DS27 "$WORK/ds27_pop_sto_quartiere.csv"
-}
-import delimited using "$DS27", clear delimiter(";") ///
-    varnames(1) encoding("utf-8")
-rename nil nilname
-rename (anno idnil residenti) (year nil n)
-gen int age = real(ustrregexs(0)) if ustrregexm(eta, "^[0-9]+")
-assert !missing(age)
-replace cittadinanza = ustrtrim(cittadinanza)
-gen byte ita = cittadinanza == "Italia"
-* foreign citizens from high-income countries (EU-15, UK, Switzerland, Norway,
-* Iceland, North America, Japan, South Korea, Oceania, Israel, Singapore)
-gen byte hi = inlist(cittadinanza, "Francia", "Regno Unito", "Spagna", "Germania", "Paesi Bassi", ///
-        "Belgio", "Austria", "Svezia", "Danimarca") | ///
-    inlist(cittadinanza, "Finlandia", "Irlanda", "Portogallo", "Lussemburgo", "Grecia", ///
-        "Svizzera", "Norvegia", "Islanda") | ///
-    inlist(cittadinanza, "Stati Uniti D'America", "Canada", "Giappone", "Corea del Sud, Rep.", ///
-        "Australia", "Nuova Zelanda", "Israele", "Singapore")
-gen byte g0014 = age <= 14
-gen byte g2539 = inrange(age, 25, 39)
-gen byte g65 = age >= 65
-foreach g in g0014 g2539 g65 {
-    gen double n_`g' = n*`g'
-}
-gen double n_for = n*!ita
-gen double n_hi = n*hi
-collapse (sum) pop27 = n n_g0014 n_g2539 n_g65 n_for n_hi, by(nil year)
-foreach g in g0014 g2539 g65 {
-    gen double sh_`g' = n_`g'/pop27        // shares of residents aged 0-14, 25-39, 65+
-}
-gen double sh_for27 = n_for/pop27          // share of foreign citizens
-gen double sh_hi = n_hi/pop27              // share of high-income-country citizens
-drop n_*
-tempfile comp
-save `comp'
-
-* households: share single-person, share with head under 35
-import delimited using "$RAW/ds1440_popolazione_residenti_famiglie_quartiere.csv", clear ///
-    delimiter(";") varnames(1) encoding("utf-8")
-rename anno year
-gen int nil = real(ustrregexs(1)) if ustrregexm(quartiere, "\(([0-9]+)\)")
-assert !missing(nil)
-gen int k = real(ustrregexs(0)) if ustrregexm(numero_componenti, "^[0-9]")
-gen byte young = ustrregexm(classe_eta_capofamiglia, "Meno di 35")
-gen double f1 = famiglie*(k == 1)
-gen double fy = famiglie*young
-collapse (sum) fam = famiglie f1 fy, by(nil year)
-gen double sh_fam1_h = f1/fam
-gen double sh_head35 = fy/fam
-keep nil year sh_fam1_h sh_head35
-merge 1:1 nil year using `comp', nogen
-save `comp', replace
-
-* births per 1,000 residents: NIL names matched to DS205 and DS27 names
-use "$WORK/ds205_nil_year.dta", clear
-keep nil name
-duplicates drop
-gen str80 key = ustrupper(ustrtrim(name))
-tempfile k205
-save `k205'
-import delimited using "$DS27", clear delimiter(";") varnames(1) ///
-    encoding("utf-8") colrange(2:3)
-duplicates drop
-rename (idnil nil) (nilcode nilname)
-gen str80 key = ustrupper(ustrtrim(nilname))
-rename nilcode nil
-keep nil key
-append using `k205'
-keep nil key
-duplicates drop
-* normalised keys: no accents, apostrophes or punctuation
-replace key = ustrregexra(ustrto(ustrnormalize(key, "nfd"), "ascii", 2), "[^A-Z0-9]", "")
-duplicates drop key, force
-tempfile keys
-save `keys'
-clear
-tempfile b
-foreach f in "ds141-popolazione-nascite-quartiere.csv" "ds1943_popolazione-nascite-residenti-quartiere.csv" {
-    import delimited using "$RAW/`f'", clear delimiter(";") varnames(1) encoding("utf-8")
-    capture rename numerosit* nb
-    capture rename numerosita nb
-    rename anno_evento year
-    keep year quartiere nb
-    capture append using `b'
-    save `b', replace
-}
-gen str80 key = ustrregexra(ustrto(ustrnormalize(ustrupper(ustrtrim(quartiere)), "nfd"), "ascii", 2), "[^A-Z0-9]", "")
-merge m:1 key using `keys', keep(match) nogen
-collapse (sum) births27 = nb, by(nil year)
-merge 1:1 nil year using `comp', nogen
-gen double birth_rate = 1000*births27/pop27
-order nil year pop27
-sort nil year
-compress
-save "$WORK/nil_composition_year.dta", replace
-
-*------------------------------------------------------------------------------*
-* A5. GEOGRAPHY: REGULAR GRID OF POINTS
+* A3. GEOGRAPHY: REGULAR GRID OF POINTS
 *     Intersection areas between NILs and OMI zones are approximated by a
 *     regular grid of points (0.00035 x 0.00025 degrees, ~27 x 28 m) covering
 *     the municipality. Each point is assigned (geoinpoly) to the CAP polygon
-*     (used only to delimit the city), the current NIL, the 2012 NIL and the
-*     2025 OMI zone that contain it. Counting points gives area weights.
+*     (used only to delimit the city), the current NIL and the 2025 OMI zone
+*     that contain it. Counting points gives area weights.
 *     The OMI revision of 2024S2 (D15 -> D37+D38, D30 -> D39+D40) is mapped
 *     back to the original codes.
 *------------------------------------------------------------------------------*
-di as txt _n "{hline 78}" _n "A5 - GRID OF POINTS AND POLYGONS" _n "{hline 78}"
+di as txt _n "{hline 78}" _n "A3 - GRID OF POINTS AND POLYGONS" _n "{hline 78}"
 * polygons converted from GeoJSON by code/aux_geo_to_stata.py (standard
 * library only); run it from Stata if the CSV files are missing
 local miss 0
-foreach f in omi2025_coords omi2025_attr nilnew_coords nilnew_attr nilold_coords nilold_attr {
+foreach f in omi2025_coords omi2025_attr nilnew_coords nilnew_attr {
     capture confirm file "$GEO/`f'.csv"
     if _rc local miss 1
 }
@@ -594,7 +414,7 @@ use "$WORK/cap_poste.dta", clear
 gen long cap = real(CAP)
 keep _ID cap
 save "$WORK/xwa_cap_ids.dta", replace
-foreach s in omi2025 nilnew nilold {
+foreach s in omi2025 nilnew {
     import delimited using "$GEO/`s'_coords.csv", varnames(1) case(preserve) clear
     gen long shape_order = _n
     save "$WORK/xwa_`s'_shp.dta", replace
@@ -636,8 +456,6 @@ xwa_assign "$WORK/cap_poste_shp.dta" "$WORK/xwa_cap_ids.dta" cap cap
 keep if !missing(cap)                       // points inside the municipality
 xwa_assign "$WORK/xwa_nilnew_shp.dta" "$WORK/xwa_nilnew_ids.dta" code nil
 destring nil, replace
-xwa_assign "$WORK/xwa_nilold_shp.dta" "$WORK/xwa_nilold_ids.dta" code nil_old
-destring nil_old, replace
 xwa_assign "$WORK/xwa_omi2025_shp.dta" "$WORK/xwa_omi2025_ids.dta" code zona25
 * 2024 revision of the zones: back to the 2014-2024 codes
 gen str8 zona = zona25
@@ -651,37 +469,6 @@ save "$WORK/xwa_grid.dta", replace
 use "$WORK/xwa_nilnew_shp.dta", clear
 sort _ID shape_order
 save "$WORK/nil_shp_sorted.dta", replace
-
-*------------------------------------------------------------------------------*
-* A6. EDUCATION 2011 ON CURRENT NIL BOUNDARIES (matching variable for NILs)
-*     The census education indicator (2011) comes from the neighbourhood index
-*     file (finaldataset_export_good.csv), on the 2012 NIL boundaries. It is
-*     brought to the current NILs as an area-weighted average:
-*        x_new = sum_old w x_old / sum_old w,  w = share of the current NIL in
-*        each 2012 NIL (grid points); zeros are treated as missing and the
-*        value is missing if valid 2012 NILs cover less than 80% of the area.
-*------------------------------------------------------------------------------*
-di as txt _n "{hline 78}" _n "A6 - EDUCATION 2011 ON CURRENT NILS" _n "{hline 78}"
-imp_csv using "$RAW/finaldataset_export_good.csv"
-keep id_nil census_edu11x
-rename (id_nil census_edu11x) (nil_old edu2011)
-tonum nil_old edu2011
-replace edu2011 = . if edu2011 == 0
-isid nil_old
-tempfile edu_old
-save `edu_old'
-use "$WORK/xwa_grid.dta", clear
-drop if missing(nil) | missing(nil_old)
-contract nil_old nil, freq(n)
-bysort nil: egen double tot = total(n)
-gen double w = n/tot
-merge m:1 nil_old using `edu_old', keep(master match) nogen
-gen double num = w*edu2011
-gen double den = w if !missing(edu2011)
-collapse (sum) num den, by(nil)
-gen double edu2011 = num/den if den >= $COV
-keep nil edu2011
-save "$WORK/nil_edu2011.dta", replace
 
 
 *==============================================================================*
@@ -1891,28 +1678,6 @@ end
 * C1. TREATMENT, MATCHED CONTROLS AND PANELS
 *------------------------------------------------------------------------------*
 di as txt _n "{hline 78}" _n "C1 - M4 TREATMENT, CONTROLS AND PANELS" _n "{hline 78}"
-* --- C1.1 NIL composition in 2014 (matching variables for NILs) ---
-*     shares aged 0-14, 25-39, 65+, foreign, high-income foreign, single-person
-*     households, heads under 35, births per 1,000, education 2011;
-*     standardised and capped at +/-3 s.d.
-use "$WORK/nil_composition_year.dta", clear
-bysort nil: egen double pop19 = max(cond(year == 2019, pop27, .))
-keep if year == 2014 & pop19 >= $SMALL_NIL
-merge 1:1 nil using "$WORK/nil_edu2011.dta", keep(master match) nogen
-drop if missing(edu2011)
-local X "sh_g0014 sh_g2539 sh_g65 sh_for27 sh_hi sh_fam1_h sh_head35 birth_rate edu2011"
-egen byte _miss = rowmiss(`X')
-drop if _miss
-drop _miss
-foreach v of local X {
-    quietly summarize `v'
-    gen double z_`v' = (`v' - r(mean))/r(sd)
-    replace z_`v' = max(min(z_`v', 3), -3)
-}
-di as txt "  NILs with composition data: " _N
-keep nil z_*
-save "$WORK/nil_typology.dta", replace
-
 * --- C1.2 m4build: treatment, groups, matching and panels ---
 *   1. Stations (DS535): M4 stations by section (1 Linate-Dateo, 26/11/2022;
 *      2 Tricolore-San Babila, 04/07/2023; 3 San Babila-San Cristoforo,
@@ -1922,8 +1687,7 @@ save "$WORK/nil_typology.dta", replace
 *      other lines (haversine distance). E_zk = share of the zone's points newly
 *      served by section k. Treated: E_zk >= `treat' (first such section);
 *      never exposed: no point within `radius' m of any M4 station.
-*      First treated period: zones (semesters) 2023S1, 2023S2, 2025S1;
-*      NILs (years) 2023, 2024, 2025.
+*      First treated period (semesters): 2023S1, 2023S2, 2025S1.
 *   3. Zone panel: OMI zones with a rent in every semester 2014S2-2026S1.
 *      Each treated zone is matched to the 3 never-exposed zones closest in
 *      Euclidean distance on standardised pre-metro covariates: log rent and
@@ -1932,8 +1696,6 @@ save "$WORK/nil_typology.dta", replace
 *      zones with the grid).
 *      Samples: s_match = treated + matched controls (main); s_all = treated +
 *      all never exposed; s_nyt = M4 zones only (later sections as controls).
-*   4. NIL panel (years 2008-2024): out-migration r_ac; each M4 NIL matched to
-*      the 3 never-exposed NILs closest on the 2014 composition (C1.1).
 capture program drop m4build
 program define m4build
     args radius treat tag
@@ -1993,11 +1755,6 @@ program define m4build
     m4groups zona 2023 2023.5 2025
     tempfile zgroups
     save `zgroups'
-    use `pts', clear
-    keep if !missing(nil)
-    m4groups nil 2023 2024 2025
-    tempfile ngroups
-    save `ngroups'
 
     * 3. zone panel; 2014 composition mapped from NILs to zones
     use "$WORK/ds205_nil_year.dta", clear
@@ -2083,58 +1840,6 @@ program define m4build
     restore
     save "$WORK/m4_zone_panel`TAG'.dta", replace
 
-    * 4. NIL panel
-    use "$WORK/nil_composition_year.dta", clear
-    merge 1:1 nil year using "$WORK/ds205_nil_year.dta", keepusing(r_ac) keep(master match) nogen
-    gen double pop = pop27
-    keep if inrange(year, 2008, 2024)
-    bysort nil: egen double pop19 = max(cond(year == 2019, pop, .))
-    drop if pop19 < $SMALL_NIL
-    merge m:1 nil using `ngroups', keep(match) nogen
-    gen byte s_nil = !missing(cohort)
-    gen byte matchedn = 0
-    preserve
-    bysort nil: keep if _n == 1
-    keep nil cohort
-    merge 1:1 nil using "$WORK/nil_typology.dta", keep(match) nogen keepusing(z_*)
-    tempfile nz
-    save `nz'
-    keep if cohort > 0 & !missing(cohort)
-    keep nil z_*
-    rename (nil z_*) (nt t_*)
-    tempfile nt
-    save `nt'
-    use `nz', clear
-    keep if cohort == 0
-    keep nil z_*
-    cross using `nt'
-    gen double dist = 0
-    foreach v of varlist z_* {
-        local s = substr("`v'", 3, .)
-        replace dist = dist + (`v' - t_`s')^2
-    }
-    bysort nt (dist): gen int rk = _n
-    keep if rk <= `NMATCH'
-    di as txt _n "  M4 NILs and their 3 closest never-exposed NILs (2014 composition):"
-    list nt nil dist, noobs sepby(nt)
-    keep nil
-    duplicates drop
-    gen byte mflag = 1
-    tempfile nm
-    save `nm'
-    restore
-    merge m:1 nil using `nm', keep(master match) nogen
-    replace matchedn = 1 if mflag == 1
-    drop mflag
-    gen byte s_nilm = (cohort > 0 & !missing(cohort)) | matchedn
-    preserve
-    bysort nil: keep if _n == 1
-    gen str26 role = cond(missing(cohort), "excluded", cond(cohort == 0, cond(matchedn, "never exposed (matched)", "never exposed"), ///
-        "opening " + string(cohort)))
-    tab role
-    restore
-    gen double t = year
-    save "$WORK/m4_nil_panel`TAG'.dta", replace
 end
 
 * main definition: 500 m catchment, 20% exposure threshold
@@ -2188,13 +1893,6 @@ m4run lnR, unit(zid) time(t) cohort(cohort) sample(s_nyt) step(0.5) tmax(2024.5)
 * (4) sale prices, matched controls (other outcomes)
 m4run lnP, unit(zid) time(t) cohort(cohort) sample(s_match) step(0.5) tmax($M4_TLAST) ///
     spec("(4) sale prices, matched + not-yet-treated") perms($P_MAIN)
-* NILs, years: out-migration to other municipalities (other outcomes)
-use "$WORK/m4_nil_panel.dta", clear
-global P_NIL = max(199, floor($P_MAIN/2))
-m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nil) step(1) tmax(2024) prewin(8) ///
-    spec("(5) out-migration, NILs: all never-exposed + not-yet-treated") perms($P_NIL)
-m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nilm) step(1) tmax(2024) prewin(8) ///
-    spec("(6) out-migration, NILs: matched + not-yet-treated") perms($P_NIL)
 frame m4cs {
     gen double att_pct = 100*(exp(att) - 1) if inlist(outcome, "lnR", "lnP")
     format att ci_lo ci_hi pre %8.4f
@@ -2210,8 +1908,6 @@ pnum "C2" "(1) Main, log rent: estimate (log points)" `=_frval(m4cs, att, 2)'
 pnrow 3 "C2" "(2) All never-exposed, log rent" pct
 pnrow 4 "C2" "(3) Not-yet-treated only, log rent" pct
 pnrow 5 "C2" "(4) Sale prices" pct
-pnrow 6 "C2" "(5) Out-migration, all never-exposed NILs" ""
-pnrow 7 "C2" "(6) Out-migration, matched NILs" ""
 
 *------------------------------------------------------------------------------*
 * C3. EVENT STUDY, PERMUTATION BANDS AND EXACT CONFIDENCE INTERVAL (Fig. 3)
@@ -2292,9 +1988,7 @@ graph export "$FIG/fig3_m4_event_study_rent.png", replace width(2400)
 
 *------------------------------------------------------------------------------*
 * C4. STATISTICAL POWER (Eq. 8) and C5. LEAVE ONE TREATED ZONE OUT
-*     One random-number stream for C4 and C5 (as in the original module 19b):
-*     the power calculations for prices and out-migration are kept because
-*     they precede the leave-one-out runs in that stream.
+*     Each of the two steps starts from the same seed.
 *------------------------------------------------------------------------------*
 di as txt _n "{hline 78}" _n "C4 - STATISTICAL POWER" _n "{hline 78}"
 set seed $SEED
@@ -2313,11 +2007,6 @@ foreach tm in 2025 2025.5 {
     m4power lnR, unit(zid) time(t) cohort(cohort) sample(s_match) step(0.5) tmax(`tm') ///
         perms($P_MAIN) label("(1h) rents, shorter horizon")
 }
-use "$WORK/m4_nil_panel.dta", clear
-m4power r_ac, unit(nil) time(t) cohort(cohort) sample(s_nil) step(1) tmax(2024) ///
-    perms($P_NIL) label("(5) out-migration, all never-exposed NILs")
-m4power r_ac, unit(nil) time(t) cohort(cohort) sample(s_nilm) step(1) tmax(2024) ///
-    perms($P_NIL) label("(6) out-migration, matched NILs")
 frame m4pw {
     gen double att_pct   = 100*(exp(att) - 1)   if inlist(outcome, "lnR", "lnP")
     gen double crit5_pct = 100*(exp(crit5) - 1) if inlist(outcome, "lnR", "lnP")
@@ -2334,6 +2023,7 @@ frame m4pw {
 }
 
 di as txt _n "{hline 78}" _n "C5 - LEAVE ONE TREATED ZONE OUT" _n "{hline 78}"
+set seed $SEED
 m4cs_init
 use "$WORK/m4_zone_panel.dta", clear
 quietly levelsof zona if cohort > 0 & !missing(cohort) & s_match, local(TZ) clean
@@ -2363,7 +2053,7 @@ frame m4cs {
 *     The whole treatment assignment and matching (C1.2) is rebuilt with a
 *     catchment of 800 or 1,000 m, or a threshold of 10% or 30%, and the
 *     estimates are repeated with $P_VAR permutations: rents (1), (2), prices
-*     (4) and out-migration (5), (6).
+*     (4).
 *------------------------------------------------------------------------------*
 di as txt _n "{hline 78}" _n "C6 - CATCHMENT AND THRESHOLD VARIANTS" _n "{hline 78}"
 tempfile var_acc
@@ -2382,12 +2072,6 @@ foreach v in "r800 800 0.20" "r1000 1000 0.20" "t10 500 0.10" "t30 500 0.30" {
         spec("(2) rents, all never-exposed + not-yet-treated") perms($P_VAR)
     m4run lnP, unit(zid) time(t) cohort(cohort) sample(s_match) step(0.5) tmax($M4_TLAST) ///
         spec("(4) prices, matched + not-yet-treated") perms($P_VAR)
-    use "$WORK/m4_nil_panel_`tag'.dta", clear
-    local NPV = max(199, floor($P_VAR/2))
-    m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nil) step(1) tmax(2024) prewin(8) ///
-        spec("(5) out-migration, all never-exposed NILs") perms(`NPV')
-    m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nilm) step(1) tmax(2024) prewin(8) ///
-        spec("(6) out-migration, matched NILs") perms(`NPV')
     frame m4cs {
         gen str8 variant = "`tag'"
         tempfile vv
@@ -2403,7 +2087,6 @@ foreach v in "r800 800 0.20" "r1000 1000 0.20" "t10 500 0.10" "t30 500 0.30" {
         cond("`tag'" == "t10", "Threshold 10%", "Threshold 30%")))
     pnrow 1 "C6" "`lab', log rent" pct
     frame m4cs: pnum "C6" "`lab': treated zones" nT[1]
-    pnrow 5 "C6" "`lab', out-migration (6)" ""
 }
 * back to the main definition
 global M4_RADIUS 500
@@ -2436,9 +2119,6 @@ foreach y in lnR lnP {
     m4run `y', unit(zid) time(t) cohort(cohort_o) sample(s_match) step(0.5) tmax($M4_TLAST) ///
         spec("`y' (1): treatment from the opening semester") perms($P_MAIN)
 }
-use "$WORK/m4_nil_panel.dta", clear
-m4run r_ac, unit(nil) time(t) cohort(cohort) sample(s_nilm) step(1) tmax(2024) prewin(8) ///
-    spec("out-migration (6): reference g-2") perms($P_NIL) gap(2)
 frame m4cs {
     gen double att_pct = 100*(exp(att) - 1) if inlist(outcome, "lnR", "lnP")
     format att ci_lo ci_hi pre %8.4f
@@ -2448,7 +2128,6 @@ frame m4cs {
 }
 pnrow 1 "C7" "Reference g-2, log rent" pct
 pnrow 3 "C7" "Treatment from opening semester, log rent" pct
-pnrow 5 "C7" "Reference g-2, out-migration (6)" ""
 
 *------------------------------------------------------------------------------*
 * C8. SYNTHETIC DIFFERENCE-IN-DIFFERENCES (Arkhangelsky et al. 2021)
